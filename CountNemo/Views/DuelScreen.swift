@@ -129,10 +129,12 @@ struct DuelScreen: View {
     private var attemptText: LocalizedStringKey? {
         guard let attempt = model.duel.lastAttempt else { return nil }
         let mine = attempt.player == model.me
-        guard let value = attempt.value else {
-            return mine ? "내 답: 시간 초과" : "상대의 답: 시간 초과"
+        if let value = attempt.value {
+            if mine { return "내 답: \(value)" }
+            return "상대의 답: \(value)"
         }
-        return mine ? "내 답: \(value)" : "상대의 답: \(value)"
+        if mine { return "내 답: 시간 초과" }
+        return "상대의 답: 시간 초과"
     }
 
     private var nextTitle: LocalizedStringKey {
