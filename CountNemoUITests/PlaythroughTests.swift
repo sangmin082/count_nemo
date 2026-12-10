@@ -76,7 +76,7 @@ final class PlaythroughTests: XCTestCase {
     // MARK: - 시나리오
 
     func testHomeAndRules() {
-        XCTAssertTrue(app.staticTexts["네모 몇 개"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["네모 만들기"].waitForExistence(timeout: 5))
         shot("01-home")
         tapButton(containing: "규칙 보기")
         XCTAssertTrue(app.staticTexts["다르면 다른 네모"].waitForExistence(timeout: 5))

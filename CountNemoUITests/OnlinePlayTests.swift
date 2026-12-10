@@ -186,6 +186,6 @@ final class OnlinePlayTests: XCTestCase {
         waitForStatus(containing: "상대가 나가서 대결이 끝났습니다", timeout: 45)
         shot("17-duel-left")
         tap("leave")
-        XCTAssertTrue(app.staticTexts["네모 몇 개"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["네모 만들기"].waitForExistence(timeout: 5))
     }
 }
