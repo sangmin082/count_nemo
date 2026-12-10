@@ -6,6 +6,16 @@
 	<string>네모 만들기</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ko</string>
+	<!-- AdMob 앱 ID. 지금은 구글의 테스트용 ID — 출시 전에 실제 ID로 바꾼다 -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -13,6 +13,21 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = ROOT / "CountNemo"
 
 STRINGS = {
+    "힌트": "Hint",
+    "힌트: 더 만들 네모가 없습니다": "Hint: there are no more boxes",
+    "힌트: 표시된 네모를 만들어 보세요": "Hint: make the box shown",
+    "광고 제거됨": "Ads removed",
+    "광고 제거": "Remove ads",
+    "구매 복원": "Restore purchase",
+    "확인": "OK",
+    "광고를 제거했습니다. 고맙습니다!": "Ads removed. Thank you!",
+    "구매를 복원했습니다": "Purchase restored",
+    "복원할 구매가 없습니다": "Nothing to restore",
+    "지금은 상품 정보를 불러올 수 없습니다. 잠시 뒤에 다시 시도해 주세요":
+        "The product isn't available right now. Please try again later",
+    "승인을 기다리는 중입니다. 승인되면 광고가 사라집니다":
+        "Waiting for approval. Ads go away once it's approved",
+    "결제를 마치지 못했습니다": "The purchase didn't go through",
     "쉬움": "Easy",
     "보통": "Normal",
     "어려움": "Hard",

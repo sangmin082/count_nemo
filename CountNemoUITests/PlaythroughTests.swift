@@ -132,6 +132,19 @@ final class PlaythroughTests: XCTestCase {
         shot("06-solo-missed")
     }
 
+    /// 테스트에서는 광고 없이 힌트가 바로 나온다
+    func testHint() {
+        tap("level-easy")
+        tapButton(containing: "혼자 풀기")
+        XCTAssertTrue(element("board").waitForExistence(timeout: 5))
+        tap("hint")
+        waitForStatus(containing: "표시된 네모")
+        shot("08-solo-hint")
+        make(0, 0, 1, 0)
+        waitForStatus(containing: "찾았습니다")
+        XCTAssertEqual(element("found-count").label, "1개")
+    }
+
     func testHardBoardFits() {
         tap("level-hard")
         tapButton(containing: "혼자 풀기")

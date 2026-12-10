@@ -81,6 +81,102 @@
         }
       }
     },
+    "결제를 마치지 못했습니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The purchase didn't go through"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "결제를 마치지 못했습니다"
+          }
+        }
+      }
+    },
+    "광고 제거": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove ads"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "광고 제거"
+          }
+        }
+      }
+    },
+    "광고 제거됨": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ads removed"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "광고 제거됨"
+          }
+        }
+      }
+    },
+    "광고를 제거했습니다. 고맙습니다!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ads removed. Thank you!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "광고를 제거했습니다. 고맙습니다!"
+          }
+        }
+      }
+    },
+    "구매 복원": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore purchase"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구매 복원"
+          }
+        }
+      }
+    },
+    "구매를 복원했습니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Purchase restored"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구매를 복원했습니다"
+          }
+        }
+      }
+    },
     "규칙": {
       "localizations": {
         "en": {
@@ -593,6 +689,22 @@
         }
       }
     },
+    "복원할 구매가 없습니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to restore"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원할 구매가 없습니다"
+          }
+        }
+      }
+    },
     "상대": {
       "localizations": {
         "en": {
@@ -797,6 +909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "승리! 먼저 두 문제를 가져갔습니다"
+          }
+        }
+      }
+    },
+    "승인을 기다리는 중입니다. 승인되면 광고가 사라집니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for approval. Ads go away once it's approved"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "승인을 기다리는 중입니다. 승인되면 광고가 사라집니다"
           }
         }
       }
@@ -1153,6 +1281,22 @@
         }
       }
     },
+    "지금은 상품 정보를 불러올 수 없습니다. 잠시 뒤에 다시 시도해 주세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The product isn't available right now. Please try again later"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 상품 정보를 불러올 수 없습니다. 잠시 뒤에 다시 시도해 주세요"
+          }
+        }
+      }
+    },
     "찾았습니다! 지금까지 %lld개": {
       "localizations": {
         "en": {
@@ -1437,6 +1581,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "혼자 풀기"
+          }
+        }
+      }
+    },
+    "확인": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인"
+          }
+        }
+      }
+    },
+    "힌트": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hint"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "힌트"
+          }
+        }
+      }
+    },
+    "힌트: 더 만들 네모가 없습니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hint: there are no more boxes"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "힌트: 더 만들 네모가 없습니다"
+          }
+        }
+      }
+    },
+    "힌트: 표시된 네모를 만들어 보세요": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hint: make the box shown"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "힌트: 표시된 네모를 만들어 보세요"
           }
         }
       }

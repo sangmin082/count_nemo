@@ -13,7 +13,7 @@ let package = Package(
         .target(
             name: "CountNemoCore",
             path: "CountNemo",
-            exclude: ["App", "Views", "Online", "Assets.xcassets", "Info.plist", "PrivacyInfo.xcprivacy",
+            exclude: ["App", "Views", "Online", "Ads", "Store", "Assets.xcassets", "Info.plist", "PrivacyInfo.xcprivacy",
                       "InfoPlist.xcstrings", "Localizable.xcstrings"],
             sources: ["Engine"]
         ),

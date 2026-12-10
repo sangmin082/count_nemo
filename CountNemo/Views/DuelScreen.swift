@@ -170,7 +170,14 @@ struct DuelScreen: View {
                     }
                     .frame(height: 46)
                 } else {
-                    Button(nextTitle) { model.ready() }
+                    Button(nextTitle) {
+                        // 한 판이 끝났을 때만 전면 광고를 거친다
+                        if model.duel.phase == .finished {
+                            AdManager.shared.showInterstitial { model.ready() }
+                        } else {
+                            model.ready()
+                        }
+                    }
                         .buttonStyle(InkButtonStyle(filled: true))
                         .accessibilityIdentifier("next")
                 }

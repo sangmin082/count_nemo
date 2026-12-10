@@ -5,6 +5,7 @@ struct HomeView: View {
     @State private var showRules = false
     /// 게임에서 돌아오면 기록을 다시 읽는다
     @State private var statsTick = 0
+    @ObservedObject private var store = Store.shared
 
     var body: some View {
         NavigationStack {
@@ -24,9 +25,17 @@ struct HomeView: View {
                     Text("문제마다 5분 · 빈칸은 0 · 크기가 다르면 다른 네모")
                         .font(.caption)
                         .foregroundStyle(Theme.inkSoft)
-                        .padding(.bottom, 20)
+                        .padding(.bottom, 10)
+
+                    removeAds
+                        .padding(.bottom, 14)
                 }
                 .padding(.horizontal, 28)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { BannerAd() }
+            .alert(noticeText, isPresented: Binding(get: { store.notice != nil },
+                                                    set: { if !$0 { store.notice = nil } })) {
+                Button("확인", role: .cancel) {}
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showRules) { RulesView() }
@@ -108,6 +117,60 @@ struct HomeView: View {
             .foregroundStyle(Theme.inkSoft)
             .id(statsTick)
             .accessibilityIdentifier("record")
+    }
+
+    // MARK: - 광고 제거
+
+    @ViewBuilder
+    private var removeAds: some View {
+        if store.adsRemoved {
+            Text("광고 제거됨")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.inkSoft)
+                .accessibilityIdentifier("ads-removed")
+        } else {
+            HStack(spacing: 18) {
+                Button {
+                    Task { await store.purchase() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("광고 제거").underline()
+                        if let price = store.price {
+                            Text(verbatim: "· \(price)")
+                        }
+                    }
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Theme.ink)
+                }
+                .accessibilityIdentifier("remove-ads")
+
+                Button {
+                    Task { await store.restore() }
+                } label: {
+                    Text("구매 복원")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkSoft)
+                        .underline()
+                }
+                .accessibilityIdentifier("restore")
+
+                if store.isBusy {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            .disabled(store.isBusy)
+        }
+    }
+
+    private var noticeText: LocalizedStringKey {
+        switch store.notice {
+        case .purchased: return "광고를 제거했습니다. 고맙습니다!"
+        case .restored: return "구매를 복원했습니다"
+        case .nothingToRestore: return "복원할 구매가 없습니다"
+        case .unavailable: return "지금은 상품 정보를 불러올 수 없습니다. 잠시 뒤에 다시 시도해 주세요"
+        case .pending: return "승인을 기다리는 중입니다. 승인되면 광고가 사라집니다"
+        case .failed, .none: return "결제를 마치지 못했습니다"
+        }
     }
 
     private func rowLabel(title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {

@@ -140,6 +140,89 @@ def ensure_internal_testers(app_id):
         print(f"::warning::내부 테스터 추가 실패(업로드는 계속합니다): {str(e)[:300]}")
 
 
+REMOVE_ADS_ID_SUFFIX = ".removeads"
+REMOVE_ADS_KRW = "3300"
+
+
+def ensure_remove_ads_iap(app_id, bundle_id):
+    """광고 제거 인앱결제(비소모성)가 없으면 만든다: 이름·설명(한/영), 가격 ₩3,300, 전 지역 판매.
+
+    심사용 스크린샷은 API로 여기서 올리지 않는다. 실패해도 업로드는 계속한다.
+    """
+    product_id = bundle_id + REMOVE_ADS_ID_SUFFIX
+    try:
+        found = call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2",
+                     {"filter[productId]": product_id, "limit": 10}, soft=True)["data"]
+        if found:
+            print(f"인앱결제 {product_id}: 이미 있습니다 (상태 {found[0]['attributes'].get('state')})")
+            return
+        iap = call("POST", "/v2/inAppPurchases", soft=True, body={"data": {
+            "type": "inAppPurchases",
+            "attributes": {"name": "광고 제거", "productId": product_id,
+                           "inAppPurchaseType": "NON_CONSUMABLE", "familySharable": True},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}},
+        }})["data"]["id"]
+        print(f"인앱결제 {product_id}를 만들었습니다")
+    except ApiError as e:
+        print(f"::warning::인앱결제 생성 실패(업로드는 계속합니다): {str(e)[:300]}")
+        return
+
+    link = {"data": {"type": "inAppPurchases", "id": iap}}
+    steps = []
+    for locale, name, description in (("ko", "광고 제거", "배너·전면 광고를 없애고 힌트를 광고 없이 받습니다."),
+                                      ("en-US", "Remove Ads", "Removes all ads. Hints come without an ad.")):
+        steps.append((f"설명({locale})", lambda locale=locale, name=name, description=description: call(
+            "POST", "/v1/inAppPurchaseLocalizations", soft=True, body={"data": {
+                "type": "inAppPurchaseLocalizations",
+                "attributes": {"locale": locale, "name": name, "description": description},
+                "relationships": {"inAppPurchaseV2": link},
+            }})))
+
+    def price():
+        points = call("GET", f"/v2/inAppPurchases/{iap}/pricePoints",
+                      {"filter[territory]": "KOR", "limit": 200}, soft=True)["data"]
+        match = [p for p in points if float(p["attributes"]["customerPrice"]) == float(REMOVE_ADS_KRW)]
+        if not match:
+            raise ApiError(f"₩{REMOVE_ADS_KRW} 가격 단계를 찾지 못했습니다")
+        call("POST", "/v1/inAppPurchasePriceSchedules", soft=True, body={
+            "data": {
+                "type": "inAppPurchasePriceSchedules",
+                "relationships": {
+                    "inAppPurchase": link,
+                    "baseTerritory": {"data": {"type": "territories", "id": "KOR"}},
+                    "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${price}"}]},
+                },
+            },
+            "included": [{
+                "type": "inAppPurchasePrices", "id": "${price}",
+                "attributes": {"startDate": None},
+                "relationships": {
+                    "inAppPurchaseV2": link,
+                    "inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": match[0]["id"]}},
+                },
+            }],
+        })
+
+    def availability():
+        territories = call("GET", "/v1/territories", {"limit": 200}, soft=True)["data"]
+        call("POST", "/v1/inAppPurchaseAvailabilities", soft=True, body={"data": {
+            "type": "inAppPurchaseAvailabilities",
+            "attributes": {"availableInNewTerritories": True},
+            "relationships": {
+                "inAppPurchase": link,
+                "availableTerritories": {"data": [{"type": "territories", "id": t["id"]} for t in territories]},
+            },
+        }})
+
+    steps += [(f"가격 ₩{REMOVE_ADS_KRW}", price), ("판매 지역", availability)]
+    for label, step in steps:
+        try:
+            step()
+            print(f"인앱결제 {label}: 완료")
+        except ApiError as e:
+            print(f"::warning::인앱결제 {label} 실패(업로드는 계속합니다): {str(e)[:300]}")
+
+
 def summary(text):
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
@@ -180,6 +263,7 @@ def main():
 
     ensure_app_name(app["id"], args.name)
     ensure_internal_testers(app["id"])
+    ensure_remove_ads_iap(app["id"], args.bundle_id)
 
     build = next_build_number(app["id"], args.min_build)
     print(f"앱 ID {app['id']}, 다음 빌드 번호 {build}")

@@ -56,6 +56,12 @@ struct SoloScreen: View {
         if let selection = model.selection {
             return "지금 네모의 합 \(model.puzzle.sum(of: selection))"
         }
+        if model.hintSaysNone {
+            return "힌트: 더 만들 네모가 없습니다"
+        }
+        if model.hint != nil {
+            return "힌트: 표시된 네모를 만들어 보세요"
+        }
         if let mark = model.lastMark {
             return markText(mark, foundCount: model.hunt.found.count)
         }
@@ -75,7 +81,8 @@ struct SoloScreen: View {
     @ViewBuilder
     private var panel: some View {
         if model.result == nil {
-            NoneButtonPanel(foundCount: model.hunt.found.count, isEnabled: true) { model.claimNone() }
+            NoneButtonPanel(foundCount: model.hunt.found.count, isEnabled: true,
+                            onHint: { model.requestHint() }) { model.claimNone() }
         } else {
             VStack(spacing: 8) {
                 HStack {

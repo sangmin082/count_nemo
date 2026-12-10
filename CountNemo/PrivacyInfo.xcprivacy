@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- 추적·데이터 수집 없음 (온라인 대전은 수를 전달하는 릴레이 서버만 사용) -->
+	<!-- 앱 자체는 데이터를 모으지 않는다. 광고 SDK(Google Mobile Ads)의 수집 내용은 SDK가 가진 개인정보 매니페스트에 따로 적혀 있다 -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyCollectedDataTypes</key>

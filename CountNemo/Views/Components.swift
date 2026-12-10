@@ -117,7 +117,11 @@ struct SolutionBrowser: View {
 struct NoneButtonPanel: View {
     let foundCount: Int
     let isEnabled: Bool
+    /// 힌트 단추를 눌렀을 때. nil이면 단추가 없다 (온라인 대전)
+    var onHint: (() -> Void)? = nil
     let onNone: () -> Void
+
+    @ObservedObject private var store = Store.shared
 
     var body: some View {
         VStack(spacing: 10) {
@@ -126,6 +130,25 @@ struct NoneButtonPanel: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.inkSoft)
                 Spacer()
+                if let onHint {
+                    Button(action: onHint) {
+                        HStack(spacing: 5) {
+                            // 광고를 보고 받는 힌트라는 표시
+                            if !store.adsRemoved && !AdConfig.isTesting {
+                                Image(systemName: "play.rectangle.fill")
+                            }
+                            Text("힌트")
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.35), lineWidth: 1))
+                        .contentShape(Capsule())
+                    }
+                    .accessibilityIdentifier("hint")
+                    .padding(.trailing, 8)
+                }
                 Text("\(foundCount)개")
                     .font(.system(size: 22, weight: .black, design: .rounded).monospacedDigit())
                     .foregroundStyle(Theme.ink)
