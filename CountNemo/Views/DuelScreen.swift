@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 온라인 버저 대결
+/// 온라인 대결
 struct DuelScreen: View {
     @ObservedObject var model: DuelModel
     @Environment(\.dismiss) private var dismiss
@@ -21,7 +21,11 @@ struct DuelScreen: View {
                 TargetHeader(target: model.puzzle.target, remaining: model.duel.remaining)
                     .padding(.horizontal, 20)
 
-                PuzzleBoardView(puzzle: model.puzzle, highlight: model.highlight)
+                PuzzleBoardView(puzzle: model.puzzle,
+                                found: model.hunt.found,
+                                highlight: model.highlight,
+                                selection: $model.selection,
+                                onMake: onMake)
                     .padding(.horizontal, 16)
 
                 Text(status)
@@ -33,7 +37,7 @@ struct DuelScreen: View {
                     .accessibilityIdentifier("status")
 
                 panel
-                    .frame(height: 206, alignment: .top)
+                    .frame(height: 150, alignment: .top)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
@@ -42,17 +46,32 @@ struct DuelScreen: View {
         .sheet(isPresented: $showRules) { RulesView() }
     }
 
+    /// 빠졌거나 문제가 끝나면 판을 끌 수 없다
+    private var onMake: ((Rect) -> Void)? {
+        guard model.canPlay else { return nil }
+        return { model.make($0) }
+    }
+
     // MARK: - 점수
 
     private func playerCard(_ player: Int) -> some View {
         let isMe = player == model.me
-        let isAnswering = model.duel.phase == .answering && model.duel.answerer == player
         let isLocked = model.duel.locked[player] && !model.isProblemOver
         let name: LocalizedStringKey = isMe ? "나" : "상대"
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(name)
-                    .font(.system(.subheadline, weight: .bold))
+                HStack(spacing: 6) {
+                    Text(name)
+                        .font(.system(.subheadline, weight: .bold))
+                    if isLocked {
+                        Text("탈락")
+                            .font(.system(size: 11, weight: .heavy))
+                            .foregroundStyle(Theme.inkSoft)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .overlay(Capsule().strokeBorder(Theme.inkSoft, lineWidth: 1))
+                    }
+                }
                 HStack(spacing: 4) {
                     ForEach(0..<Duel.winsNeeded, id: \.self) { k in
                         Rectangle()
@@ -67,102 +86,82 @@ struct DuelScreen: View {
                 .accessibilityLabel(Text(verbatim: "\(model.duel.scores[player])"))
             }
             Spacer(minLength: 0)
-            if isLocked {
-                Text("오답")
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundStyle(Theme.inkSoft)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .overlay(Capsule().strokeBorder(Theme.inkSoft, lineWidth: 1))
-            } else if isAnswering {
-                Text("버저")
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.accent))
-            }
+            Text("\(model.duel.found[player])개")
+                .font(.system(size: 20, weight: .black, design: .rounded).monospacedDigit())
+                .foregroundStyle(isLocked ? Theme.inkSoft : Theme.ink)
+                .accessibilityIdentifier(isMe ? "found-me" : "found-opponent")
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.card))
-        .overlay(RoundedRectangle(cornerRadius: 6)
-            .strokeBorder(isAnswering ? Theme.accent : Theme.hairline, lineWidth: isAnswering ? 1.5 : 1))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.hairline, lineWidth: 1))
     }
 
     // MARK: - 상태 문구
-
-    private var answerSeconds: Int {
-        max(0, Int(model.duel.answerRemaining.rounded(.up)))
-    }
 
     private var status: LocalizedStringKey {
         let duel = model.duel
         if model.opponentLeft { return "상대가 나가서 대결이 끝났습니다" }
         switch duel.phase {
         case .thinking:
-            if duel.locked[model.me] { return "틀렸습니다. 이 문제에는 다시 답할 수 없습니다" }
-            if duel.locked[model.opponent] { return "상대가 틀렸습니다. 천천히 세어 보세요" }
-            return "네모를 다 세었으면 버저를 누르세요"
-        case .answering:
-            if duel.answerer == model.me { return "\(answerSeconds)초 안에 답하세요" }
-            return "상대가 답하는 중 · \(answerSeconds)초"
+            if duel.locked[model.me] {
+                return "아직 \(model.hunt.missed.count)개가 남아 있었습니다. 이 문제에서는 빠집니다"
+            }
+            if let selection = model.selection {
+                return "지금 네모의 합 \(model.puzzle.sum(of: selection))"
+            }
+            if let mark = model.lastMark {
+                return markText(mark, foundCount: model.hunt.found.count)
+            }
+            if duel.locked[model.opponent] { return "상대가 틀렸습니다. 천천히 찾아보세요" }
+            return "판을 끌어서 합이 \(model.puzzle.target)인 네모를 만드세요"
         case .revealed:
             switch duel.outcome {
             case .some(.solved):
-                if duel.lastAttempt?.player == model.me { return "정답! 네모는 \(duel.answer)개" }
-                return "상대가 맞혔습니다. 네모는 \(duel.answer)개"
+                if duel.lastAttempt?.player == model.me { return "정답! 네모 \(duel.answer)개를 먼저 모두 만들었습니다" }
+                return "상대가 먼저 모두 만들었습니다. 네모는 \(duel.answer)개"
             case .some(.allWrong):
                 return "둘 다 틀렸습니다. 네모는 \(duel.answer)개입니다"
             case .some(.timeUp), .none:
                 return "시간 종료. 네모는 \(duel.answer)개입니다"
             }
         case .finished:
-            if duel.winner == model.me { return "승리! 먼저 두 문제를 맞혔습니다" }
-            return "패배. 상대가 먼저 두 문제를 맞혔습니다"
+            if duel.winner == model.me { return "승리! 먼저 두 문제를 가져갔습니다" }
+            return "패배. 상대가 먼저 두 문제를 가져갔습니다"
         }
     }
 
-    /// 가장 최근에 나온 답
+    /// 상대가 '없음'을 잘못 눌렀을 때 알려 준다
     private var attemptText: LocalizedStringKey? {
-        guard let attempt = model.duel.lastAttempt else { return nil }
-        let mine = attempt.player == model.me
-        if let value = attempt.value {
-            if mine { return "내 답: \(value)" }
-            return "상대의 답: \(value)"
-        }
-        if mine { return "내 답: 시간 초과" }
-        return "상대의 답: 시간 초과"
+        guard let attempt = model.duel.lastAttempt, !attempt.correct, attempt.player != model.me else { return nil }
+        return "상대가 \(attempt.value)개에서 없음을 눌렀지만 더 있었습니다"
     }
 
     private var nextTitle: LocalizedStringKey {
         model.duel.phase == .finished ? "한 판 더" : "다음 문제"
     }
 
+    private var reviewTitle: LocalizedStringKey {
+        model.hunt.missed.isEmpty ? "만든 네모 다시 보기" : "놓친 네모"
+    }
+
     // MARK: - 아래 판
 
     @ViewBuilder
     private var panel: some View {
-        if model.opponentLeft {
-            VStack(spacing: 10) {
-                if model.isProblemOver {
-                    SolutionBrowser(count: model.solutions.count, index: $model.solutionIndex)
-                }
+        if model.isProblemOver {
+            VStack(spacing: 8) {
+                Text(reviewTitle)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SolutionBrowser(count: model.review.count, index: $model.reviewIndex)
                 Spacer(minLength: 0)
-                Button("나가기") { dismiss() }
-                    .buttonStyle(InkButtonStyle())
-                    .accessibilityIdentifier("leave")
-            }
-        } else if model.isAnswering {
-            Keypad(text: $model.input) { model.submit() }
-        } else if model.isProblemOver {
-            VStack(spacing: 10) {
-                SolutionBrowser(count: model.solutions.count, index: $model.solutionIndex)
-                attemptLine
-                Spacer(minLength: 0)
-                if model.duel.ready[model.me] {
+                if model.opponentLeft {
+                    leaveButton
+                } else if model.duel.ready[model.me] {
                     HStack(spacing: 8) {
                         ProgressView().tint(Theme.inkSoft)
                         Text("상대를 기다리는 중…")
@@ -176,32 +175,27 @@ struct DuelScreen: View {
                         .accessibilityIdentifier("next")
                 }
             }
+        } else if model.opponentLeft {
+            VStack {
+                Spacer(minLength: 0)
+                leaveButton
+            }
         } else {
-            VStack(spacing: 10) {
-                attemptLine
-                Button {
-                    model.buzz()
-                } label: {
-                    Text("버저")
-                        .font(.system(size: 34, weight: .black, design: .serif))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.accent))
+            VStack(spacing: 6) {
+                if let attemptText {
+                    Text(attemptText)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.inkSoft)
+                        .accessibilityIdentifier("attempt")
                 }
-                .disabled(!model.canBuzz)
-                .opacity(model.canBuzz ? 1 : 0.3)
-                .accessibilityIdentifier("buzz")
+                NoneButtonPanel(foundCount: model.hunt.found.count, isEnabled: model.canPlay) { model.claimNone() }
             }
         }
     }
 
-    @ViewBuilder
-    private var attemptLine: some View {
-        if let attemptText {
-            Text(attemptText)
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(Theme.inkSoft)
-                .accessibilityIdentifier("attempt")
-        }
+    private var leaveButton: some View {
+        Button("나가기") { dismiss() }
+            .buttonStyle(InkButtonStyle())
+            .accessibilityIdentifier("leave")
     }
 }

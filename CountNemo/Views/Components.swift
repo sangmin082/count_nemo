@@ -69,76 +69,6 @@ struct TargetHeader: View {
     }
 }
 
-/// 답을 누르는 숫자판
-struct Keypad: View {
-    @Binding var text: String
-    let onSubmit: () -> Void
-
-    private let rows = [[1, 2, 3, 4, 5], [6, 7, 8, 9, 0]]
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Text(verbatim: text.isEmpty ? "?" : text)
-                    .font(.system(size: 26, weight: .black, design: .rounded))
-                    .foregroundStyle(text.isEmpty ? Theme.inkSoft : Theme.ink)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(Theme.card))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.ink, lineWidth: 1.5))
-                    .accessibilityIdentifier("answer")
-                key(width: 64, id: "key-delete") {
-                    if !text.isEmpty { text.removeLast() }
-                } label: {
-                    Image(systemName: "delete.left")
-                }
-                .accessibilityLabel(Text("지우기"))
-            }
-            ForEach(rows, id: \.self) { row in
-                HStack(spacing: 8) {
-                    ForEach(row, id: \.self) { digit in
-                        key(width: nil, id: "key-\(digit)") {
-                            press(digit)
-                        } label: {
-                            Text(verbatim: "\(digit)")
-                        }
-                    }
-                }
-            }
-            Button("답 제출", action: onSubmit)
-                .buttonStyle(InkButtonStyle(filled: true))
-                .disabled(text.isEmpty)
-                .accessibilityIdentifier("submit")
-        }
-    }
-
-    private func press(_ digit: Int) {
-        if text == "0" {
-            text = "\(digit)"
-        } else if text.count < 3 {
-            text += "\(digit)"
-        }
-    }
-
-    private func key<Label: View>(width: CGFloat?, id: String, action: @escaping () -> Void,
-                                  @ViewBuilder label: () -> Label) -> some View {
-        Button {
-            action()
-            Haptics.tap()
-        } label: {
-            label()
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.ink)
-                .frame(maxWidth: width == nil ? .infinity : nil)
-                .frame(width: width, height: 44)
-                .background(RoundedRectangle(cornerRadius: 3).fill(Theme.card))
-                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.hairline, lineWidth: 1))
-                .contentShape(Rectangle())
-        }
-        .accessibilityIdentifier(id)
-    }
-}
-
 /// 정답 공개 뒤 네모를 하나씩 넘겨 본다
 struct SolutionBrowser: View {
     let count: Int
@@ -180,5 +110,53 @@ struct SolutionBrowser: View {
         .disabled(count < 2)
         .opacity(count < 2 ? 0.3 : 1)
         .accessibilityIdentifier(id)
+    }
+}
+
+/// 네모를 만드는 동안의 아래 판: 찾은 개수와 '없음' 버튼
+struct NoneButtonPanel: View {
+    let foundCount: Int
+    let isEnabled: Bool
+    let onNone: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text("찾은 네모")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.inkSoft)
+                Spacer()
+                Text("\(foundCount)개")
+                    .font(.system(size: 22, weight: .black, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityIdentifier("found-count")
+            }
+            .padding(.horizontal, 4)
+
+            Button(action: onNone) {
+                VStack(spacing: 3) {
+                    Text("없음")
+                        .font(.system(size: 26, weight: .black, design: .serif))
+                    Text("더 만들 네모가 없으면 누르세요")
+                        .font(.caption)
+                        .opacity(0.85)
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.accent))
+            }
+            .disabled(!isEnabled)
+            .opacity(isEnabled ? 1 : 0.3)
+            .accessibilityIdentifier("none")
+        }
+    }
+}
+
+/// 방금 만든 네모의 판정을 한 줄로
+func markText(_ mark: Hunt.Mark, foundCount: Int) -> LocalizedStringKey {
+    switch mark {
+    case .found: return "찾았습니다! 지금까지 \(foundCount)개"
+    case .duplicate: return "이미 찾은 네모입니다"
+    case .wrongSum(let sum): return "합이 \(sum)입니다. 타깃 넘버가 아닙니다"
     }
 }

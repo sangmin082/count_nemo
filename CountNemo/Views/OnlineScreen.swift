@@ -66,9 +66,9 @@ struct OnlineScreen: View {
 
     private var entryView: some View {
         VStack(alignment: .leading, spacing: 22) {
-            title("친구와 버저 대결")
+            title("친구와 빨리 만들기")
 
-            Text("방을 만들어 코드를 공유하거나, 받은 코드로 입장하세요. 같은 문제를 보고 먼저 버저를 눌러 맞히는 대결입니다. 두 문제를 먼저 맞히면 이깁니다.")
+            Text("방을 만들어 코드를 공유하거나, 받은 코드로 입장하세요. 같은 문제에서 네모를 먼저 모두 만들고 없음을 누르면 그 문제를 가져갑니다. 두 문제를 먼저 가져가면 이깁니다.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -159,7 +159,7 @@ struct OnlineScreen: View {
                 )
                 .accessibilityIdentifier("createdRoomCode")
 
-            ShareLink(item: String(localized: "네모 몇 개에서 버저 대결 하자! 방코드: \(code)")) {
+            ShareLink(item: String(localized: "네모 만들기에서 한 판 하자! 방코드: \(code)")) {
                 Text("코드 공유하기")
                     .font(.system(.body, weight: .semibold))
                     .padding(.vertical, 12)

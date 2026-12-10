@@ -1,25 +1,22 @@
 import Foundation
 
-/// 버저 대결 한 판의 진행. 플레이어는 0과 1.
+/// 온라인 대결 한 판의 진행. 플레이어는 0과 1.
 ///
-/// 문제가 나오면 둘 다 네모를 세다가, 다 센 사람이 버저를 누르고 10초 안에 답한다.
-/// 틀리면 그 문제에는 다시 도전할 수 없다. 먼저 두 문제를 맞히면 이긴다.
+/// 같은 문제를 받아 각자 네모를 만들어 나가다가, 더 없다고 생각하면 '없음'을 누른다.
+/// 정말 다 찾았으면 그 문제를 가져가고, 남아 있었으면 그 문제에서 빠진다.
+/// 먼저 두 문제를 가져가면 이긴다.
 /// 온라인에서는 방장이 이 값을 굴리고, 바뀔 때마다 통째로 상대에게 보낸다.
 struct Duel: Codable, Equatable {
     static let winsNeeded = 2
     /// 문제 하나의 제한 시간(초)
     static let problemSeconds: Double = 300
-    /// 버저를 누른 뒤 답할 시간(초)
-    static let answerSeconds: Double = 10
 
     enum Phase: String, Codable {
-        /// 둘 다 세는 중 — 버저를 누를 수 있다
+        /// 네모를 만드는 중
         case thinking
-        /// 버저를 누른 사람이 답하는 중
-        case answering
         /// 문제가 끝나 정답을 공개했다
         case revealed
-        /// 한 쪽이 두 문제를 맞혀 판이 끝났다
+        /// 한 쪽이 두 문제를 가져가 판이 끝났다
         case finished
     }
 
@@ -30,11 +27,11 @@ struct Duel: Codable, Equatable {
         case timeUp
     }
 
-    /// 가장 최근에 나온 답
+    /// 가장 최근에 누른 '없음'
     struct Attempt: Codable, Equatable {
         let player: Int
-        /// 시간 안에 답하지 못했으면 nil
-        let value: Int?
+        /// 그때까지 찾은 네모의 수
+        let value: Int
         let correct: Bool
     }
 
@@ -43,16 +40,15 @@ struct Duel: Codable, Equatable {
     private(set) var number = 1
     /// 문제의 씨앗. JSON 숫자로 오가므로 2^53보다 작게 쓴다
     private(set) var seed: UInt64
-    /// 이 문제의 정답
+    /// 이 문제의 정답(네모의 수)
     private(set) var answer: Int
     private(set) var scores = [0, 0]
-    /// 이 문제에서 이미 틀린 사람
+    /// 이 문제에서 '없음'을 잘못 눌러 빠진 사람
     private(set) var locked = [false, false]
+    /// 각자 지금까지 찾은 네모의 수
+    private(set) var found = [0, 0]
     private(set) var phase = Phase.thinking
-    private(set) var answerer: Int?
-    /// 문제의 남은 시간. 누가 답하는 동안에는 멈춘다
     private(set) var remaining = Duel.problemSeconds
-    private(set) var answerRemaining = Duel.answerSeconds
     private(set) var lastAttempt: Attempt?
     private(set) var outcome: Outcome?
     /// 다음 문제(또는 다음 판)로 넘어갈 준비가 됐는가
@@ -70,28 +66,27 @@ struct Duel: Codable, Equatable {
         phase == .finished ? scores.firstIndex { $0 >= Duel.winsNeeded } : nil
     }
 
-    func canBuzz(_ player: Int) -> Bool {
+    func canPlay(_ player: Int) -> Bool {
         phase == .thinking && !locked[player]
     }
 
     // MARK: - 진행
 
+    /// 찾은 네모의 수가 바뀌었다 (상대 화면에 보여 주는 용도)
     @discardableResult
-    mutating func buzz(_ player: Int) -> Bool {
-        guard canBuzz(player) else { return false }
-        phase = .answering
-        answerer = player
-        answerRemaining = Duel.answerSeconds
+    mutating func setFound(_ player: Int, count: Int) -> Bool {
+        guard canPlay(player), (0...answer).contains(count), count != found[player] else { return false }
+        found[player] = count
         return true
     }
 
-    /// 버저를 누른 사람의 답. 시간이 다 됐으면 value는 nil
+    /// '없음' — count개를 찾고 더 없다고 했다
     @discardableResult
-    mutating func submit(_ player: Int, value: Int?) -> Bool {
-        guard phase == .answering, answerer == player else { return false }
-        let correct = value == answer
-        lastAttempt = Attempt(player: player, value: value, correct: correct)
-        answerer = nil
+    mutating func claimNone(_ player: Int, count: Int) -> Bool {
+        guard canPlay(player), count >= 0 else { return false }
+        found[player] = min(count, answer)
+        let correct = count == answer
+        lastAttempt = Attempt(player: player, value: count, correct: correct)
         if correct {
             scores[player] += 1
             outcome = .solved
@@ -101,40 +96,25 @@ struct Duel: Codable, Equatable {
             if locked.allSatisfy({ $0 }) {
                 outcome = .allWrong
                 phase = .revealed
-            } else {
-                phase = .thinking
             }
         }
         return true
     }
 
-    /// 시간이 흐른다. 상태가 바뀌면(시간 초과) true.
-    /// answerGrace: 답이 네트워크를 건너오는 시간만큼 봐주는 여유
+    /// 시간이 흐른다. 상태가 바뀌면(시간 초과) true
     @discardableResult
-    mutating func tick(_ seconds: Double, answerGrace: Double = 0) -> Bool {
-        switch phase {
-        case .thinking:
-            remaining = max(0, remaining - seconds)
-            guard remaining <= 0 else { return false }
-            outcome = .timeUp
-            phase = .revealed
-            return true
-        case .answering:
-            answerRemaining -= seconds
-            guard answerRemaining <= -answerGrace, let answerer else { return false }
-            return submit(answerer, value: nil)
-        case .revealed, .finished:
-            return false
-        }
+    mutating func tick(_ seconds: Double) -> Bool {
+        guard phase == .thinking else { return false }
+        remaining = max(0, remaining - seconds)
+        guard remaining <= 0 else { return false }
+        outcome = .timeUp
+        phase = .revealed
+        return true
     }
 
     /// 화면에 보이는 시계만 흘린다. 상태는 바꾸지 않는다 (방장의 상태를 받아 쓰는 쪽)
     mutating func coast(_ seconds: Double) {
-        switch phase {
-        case .thinking: remaining = max(0, remaining - seconds)
-        case .answering: answerRemaining = max(0, answerRemaining - seconds)
-        case .revealed, .finished: break
-        }
+        if phase == .thinking { remaining = max(0, remaining - seconds) }
     }
 
     /// 다음으로 넘어갈 준비. 둘 다 준비되면 true
@@ -156,10 +136,9 @@ struct Duel: Codable, Equatable {
         seed = newSeed
         answer = Puzzle.generate(level: level, seed: newSeed).answer
         locked = [false, false]
+        found = [0, 0]
         phase = .thinking
-        answerer = nil
         remaining = Duel.problemSeconds
-        answerRemaining = Duel.answerSeconds
         lastAttempt = nil
         outcome = nil
         ready = [false, false]

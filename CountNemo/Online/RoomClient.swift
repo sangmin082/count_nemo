@@ -4,8 +4,9 @@ import Foundation
 /// 릴레이 서버와 WebSocket(JSON)으로 통신한다. 방을 만들면 6자리 방코드를 받고,
 /// 상대가 코드로 입장하면 대결이 시작된다. 서버는 내용을 해석하지 않고 상대에게 그대로 전달만 한다.
 ///
-/// 버저는 누가 먼저 눌렀는지 한 곳에서 정해야 하므로 방장(방을 만든 쪽)이 대결을 굴린다.
-/// 방장은 상태가 바뀔 때마다 `Duel`을 통째로 보내고, 참가자는 하고 싶은 일(버저·답·준비)만 보낸다.
+/// 누가 먼저 끝냈는지 한 곳에서 정해야 하므로 방장(방을 만든 쪽)이 대결을 굴린다.
+/// 방장은 상태가 바뀔 때마다 `Duel`을 통째로 보내고, 참가자는 자기 일(찾은 개수·없음·준비)만 보낸다.
+/// 어떤 네모를 찾았는지는 각자 기기에서 판정하고, 개수만 오간다.
 @MainActor
 final class RoomClient: ObservableObject {
     enum ConnectionState: Equatable {
@@ -32,8 +33,10 @@ final class RoomClient: ObservableObject {
         /// 방장 → 참가자: 대결의 현재 상태
         case state(Duel)
         /// 참가자 → 방장
-        case buzz
-        case answer(Int)
+        /// 찾은 네모의 수가 바뀌었다
+        case count(Int)
+        /// '없음' — 이만큼 찾고 더 없다고 했다
+        case claim(Int)
         case ready
     }
 
@@ -58,8 +61,8 @@ final class RoomClient: ObservableObject {
     /// 서버가 해석하지 않고 상대에게 그대로 전달하는 내용
     private struct Payload: Codable {
         var state: Duel?
-        var buzz: Bool?
-        var answer: Int?
+        var count: Int?
+        var done: Int?
         var ready: Bool?
     }
 
@@ -95,8 +98,8 @@ final class RoomClient: ObservableObject {
     }
 
     func sendState(_ duel: Duel) { sendMove(Payload(state: duel)) }
-    func sendBuzz() { sendMove(Payload(buzz: true)) }
-    func sendAnswer(_ value: Int) { sendMove(Payload(answer: value)) }
+    func sendCount(_ count: Int) { sendMove(Payload(count: count)) }
+    func sendNone(_ count: Int) { sendMove(Payload(done: count)) }
     func sendReady() { sendMove(Payload(ready: true)) }
 
     private func sendMove(_ payload: Payload) {
@@ -171,10 +174,10 @@ final class RoomClient: ObservableObject {
             let event: RemoteEvent
             if let duel = move.state {
                 event = .state(duel)
-            } else if move.buzz == true {
-                event = .buzz
-            } else if let answer = move.answer {
-                event = .answer(answer)
+            } else if let count = move.done {
+                event = .claim(count)
+            } else if let count = move.count {
+                event = .count(count)
             } else if move.ready == true {
                 event = .ready
             } else {

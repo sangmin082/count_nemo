@@ -56,13 +56,13 @@ struct HomeView: View {
             }
             .accessibilityHidden(true)
 
-            Text("네모 몇 개")
+            Text("네모 만들기")
                 .font(.system(size: 44, weight: .black, design: .serif))
                 .foregroundStyle(Theme.ink)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
 
-            Text("합이 타깃 넘버가 되는 네모를 모두 세어 보세요")
+            Text("합이 타깃 넘버가 되는 네모를 모두 만들어 보세요")
                 .font(.system(.body, design: .serif))
                 .italic()
                 .foregroundStyle(Theme.inkSoft)
@@ -81,7 +81,7 @@ struct HomeView: View {
             NavigationLink {
                 SoloScreen(level: level)
             } label: {
-                rowLabel(title: "혼자 풀기", detail: "5분 안에, 답은 한 번만")
+                rowLabel(title: "혼자 풀기", detail: "다 만들었으면 없음")
             }
 
             HStack {
@@ -95,7 +95,7 @@ struct HomeView: View {
             NavigationLink {
                 OnlineScreen()
             } label: {
-                rowLabel(title: "온라인 대전", detail: "방코드로 친구와 버저 대결")
+                rowLabel(title: "온라인 대전", detail: "방코드로 친구와 빨리 만들기")
             }
             Rectangle().fill(Theme.hairline).frame(height: 1)
         }

@@ -6,13 +6,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Count Boxes"
+            "value": "Make Boxes"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "네모 몇 개"
+            "value": "네모 만들기"
           }
         }
       }

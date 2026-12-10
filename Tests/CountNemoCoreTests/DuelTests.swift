@@ -2,34 +2,33 @@ import XCTest
 @testable import CountNemoCore
 
 final class DuelTests: XCTestCase {
-    private func wrong(_ duel: Duel) -> Int { duel.answer + 1 }
-
-    func testCorrectAnswerScoresAndReveals() {
+    func testCorrectNoneTakesTheProblem() {
         var duel = Duel(level: .easy, seed: 1)
         XCTAssertEqual(duel.answer, duel.puzzle.answer)
-        XCTAssertTrue(duel.buzz(0))
-        XCTAssertEqual(duel.phase, .answering)
-        XCTAssertEqual(duel.answerer, 0)
-        XCTAssertFalse(duel.buzz(1))                         // 이미 누가 눌렀다
-        XCTAssertFalse(duel.submit(1, value: duel.answer))   // 버저를 누른 사람만 답한다
-        XCTAssertTrue(duel.submit(0, value: duel.answer))
+        XCTAssertTrue(duel.setFound(0, count: 2))
+        XCTAssertFalse(duel.setFound(0, count: 2))                    // 바뀐 게 없다
+        XCTAssertFalse(duel.setFound(0, count: duel.answer + 1))      // 정답보다 많이 찾을 수는 없다
+        XCTAssertEqual(duel.found, [2, 0])
+        XCTAssertTrue(duel.claimNone(0, count: duel.answer))
         XCTAssertEqual(duel.scores, [1, 0])
+        XCTAssertEqual(duel.found, [duel.answer, 0])
         XCTAssertEqual(duel.phase, .revealed)
         XCTAssertEqual(duel.outcome, .solved)
         XCTAssertEqual(duel.lastAttempt, Duel.Attempt(player: 0, value: duel.answer, correct: true))
         XCTAssertNil(duel.winner)
+        XCTAssertFalse(duel.claimNone(1, count: duel.answer))         // 이미 끝난 문제
+        XCTAssertFalse(duel.setFound(1, count: 1))
     }
 
-    func testWrongAnswerLocksOutForThisProblemOnly() {
+    func testWrongNoneLocksOutForThisProblemOnly() {
         var duel = Duel(level: .easy, seed: 2)
-        duel.buzz(1)
-        duel.submit(1, value: wrong(duel))
+        XCTAssertTrue(duel.claimNone(1, count: duel.answer - 1))
         XCTAssertEqual(duel.phase, .thinking)
         XCTAssertEqual(duel.locked, [false, true])
-        XCTAssertFalse(duel.buzz(1))                         // 같은 문제에 다시 도전할 수 없다
-        XCTAssertTrue(duel.buzz(0))
-        duel.submit(0, value: wrong(duel))
-        XCTAssertEqual(duel.phase, .revealed)                // 둘 다 틀리면 다음 문제로
+        XCTAssertFalse(duel.claimNone(1, count: duel.answer))         // 같은 문제에 다시 도전할 수 없다
+        XCTAssertFalse(duel.setFound(1, count: duel.answer))
+        XCTAssertTrue(duel.claimNone(0, count: 0))
+        XCTAssertEqual(duel.phase, .revealed)                         // 둘 다 틀리면 다음 문제로
         XCTAssertEqual(duel.outcome, .allWrong)
         XCTAssertEqual(duel.scores, [0, 0])
 
@@ -38,57 +37,45 @@ final class DuelTests: XCTestCase {
         duel.advance(seed: 3)
         XCTAssertEqual(duel.number, 2)
         XCTAssertEqual(duel.locked, [false, false])
+        XCTAssertEqual(duel.found, [0, 0])
         XCTAssertEqual(duel.ready, [false, false])
         XCTAssertNil(duel.outcome)
         XCTAssertNil(duel.lastAttempt)
         XCTAssertEqual(duel.answer, Puzzle.generate(level: .easy, seed: 3).answer)
-        XCTAssertTrue(duel.buzz(1))
+        XCTAssertTrue(duel.canPlay(1))
     }
 
-    func testProblemClockStopsWhileAnswering() {
+    func testTimeUpEndsTheProblem() {
         var duel = Duel(level: .easy, seed: 4)
         XCTAssertFalse(duel.tick(100))
         XCTAssertEqual(duel.remaining, 200)
-        duel.buzz(0)
-        XCTAssertFalse(duel.tick(4))
-        XCTAssertEqual(duel.remaining, 200)
-        XCTAssertEqual(duel.answerRemaining, 6)
-        // 10초 안에 답하지 못하면 오답
-        XCTAssertTrue(duel.tick(6))
-        XCTAssertEqual(duel.lastAttempt, Duel.Attempt(player: 0, value: nil, correct: false))
-        XCTAssertEqual(duel.locked, [true, false])
-        XCTAssertEqual(duel.phase, .thinking)
-        // 5분이 다 가면 정답 없이 끝난다
-        XCTAssertFalse(duel.tick(199))
+        duel.claimNone(0, count: 0)
+        XCTAssertFalse(duel.tick(199))                                // 한 명이 빠져도 시계는 간다
         XCTAssertTrue(duel.tick(1))
         XCTAssertEqual(duel.phase, .revealed)
         XCTAssertEqual(duel.outcome, .timeUp)
-        XCTAssertFalse(duel.buzz(1))
+        XCTAssertFalse(duel.claimNone(1, count: duel.answer))
         XCTAssertFalse(duel.tick(10))
     }
 
-    func testAnswerGraceDelaysTimeout() {
-        var duel = Duel(level: .easy, seed: 5)
-        duel.buzz(1)
-        XCTAssertFalse(duel.tick(10.5, answerGrace: 1))
-        XCTAssertTrue(duel.submit(1, value: duel.answer))    // 여유 안에 도착한 답은 받는다
-        XCTAssertEqual(duel.scores, [0, 1])
+    func testCoastOnlyMovesClock() {
+        var duel = Duel(level: .easy, seed: 8)
+        duel.coast(400)
+        XCTAssertEqual(duel.remaining, 0)
+        XCTAssertEqual(duel.phase, .thinking)                         // 시간 초과는 방장이 정한다
     }
 
     func testFirstToTwoWinsAndRematchResets() {
         var duel = Duel(level: .normal, seed: 10)
-        duel.buzz(1)
-        duel.submit(1, value: duel.answer)
+        duel.claimNone(1, count: duel.answer)
         duel.advance(seed: 11)
-        duel.buzz(0)
-        duel.submit(0, value: duel.answer)
+        duel.claimNone(0, count: duel.answer)
         duel.advance(seed: 12)
         XCTAssertEqual(duel.scores, [1, 1])
-        duel.buzz(1)
-        duel.submit(1, value: duel.answer)
+        duel.claimNone(1, count: duel.answer)
         XCTAssertEqual(duel.phase, .finished)
         XCTAssertEqual(duel.winner, 1)
-        XCTAssertFalse(duel.buzz(0))
+        XCTAssertFalse(duel.canPlay(0))
 
         XCTAssertFalse(duel.setReady(1))
         XCTAssertTrue(duel.setReady(0))
@@ -97,17 +84,6 @@ final class DuelTests: XCTestCase {
         XCTAssertEqual(duel.number, 1)
         XCTAssertEqual(duel.phase, .thinking)
         XCTAssertNil(duel.winner)
-    }
-
-    func testCoastOnlyMovesClocks() {
-        var duel = Duel(level: .easy, seed: 8)
-        duel.coast(400)
-        XCTAssertEqual(duel.remaining, 0)
-        XCTAssertEqual(duel.phase, .thinking)                // 시간 초과는 방장이 정한다
-        duel.buzz(0)
-        duel.coast(30)
-        XCTAssertEqual(duel.answerRemaining, 0)
-        XCTAssertEqual(duel.phase, .answering)
     }
 
     func testCannotAdvanceMidProblem() {
@@ -122,9 +98,8 @@ final class DuelTests: XCTestCase {
     func testSurvivesJSONRoundTrip() throws {
         var duel = Duel(level: .hard, seed: 4_000_000_000)
         duel.tick(12.25)
-        duel.buzz(1)
-        duel.submit(1, value: nil)
-        duel.buzz(0)
+        duel.setFound(0, count: 3)
+        duel.claimNone(1, count: 2)
         let data = try JSONEncoder().encode(duel)
         XCTAssertEqual(try JSONDecoder().decode(Duel.self, from: data), duel)
         let object = try JSONSerialization.jsonObject(with: data)

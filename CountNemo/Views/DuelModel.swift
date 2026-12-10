@@ -1,18 +1,21 @@
 import SwiftUI
 
-/// 온라인 버저 대결의 화면 진행.
+/// 온라인 대결의 화면 진행.
 /// 방장(0번)은 `Duel`을 직접 굴려 바뀔 때마다 상대에게 보내고, 참가자(1번)는 받은 상태를 그대로 보여 준다.
+/// 네모를 만드는 일(`Hunt`)은 각자 자기 기기에서 한다.
 @MainActor
 final class DuelModel: ObservableObject {
     /// 내 번호 (방장 0, 참가자 1)
     let me: Int
     @Published private(set) var duel: Duel
-    @Published private(set) var puzzle: Puzzle
-    @Published private(set) var solutions: [Rect]
+    @Published private(set) var hunt: Hunt
+    /// 방금 만든 네모의 판정
+    @Published private(set) var lastMark: Hunt.Mark?
     /// 상대가 나갔거나 연결이 끊겼다
     @Published private(set) var opponentLeft = false
-    @Published var input = ""
-    @Published var solutionIndex = 0
+    /// 끌고 있는 네모
+    @Published var selection: Rect?
+    @Published var reviewIndex = 0
 
     private let client: RoomClient
     private var ticker: Task<Void, Never>?
@@ -32,9 +35,7 @@ final class DuelModel: ObservableObject {
         self.me = me
         self.duel = duel
         self.client = client
-        let puzzle = duel.puzzle
-        self.puzzle = puzzle
-        solutions = puzzle.solutions()
+        hunt = Hunt(puzzle: duel.puzzle)
         client.onRemoteEvent = { [weak self] in self?.handleRemote($0) }
         client.onOpponentLeft = { [weak self] in self?.opponentLeft = true }
         startClock()
@@ -49,34 +50,47 @@ final class DuelModel: ObservableObject {
     var opponent: Int { 1 - me }
     private var isHost: Bool { me == 0 }
 
-    var canBuzz: Bool { !opponentLeft && duel.canBuzz(me) }
-    var isAnswering: Bool { !opponentLeft && duel.phase == .answering && duel.answerer == me }
+    var puzzle: Puzzle { hunt.puzzle }
+    /// 네모를 만들고 '없음'을 누를 수 있는가
+    var canPlay: Bool { !opponentLeft && duel.canPlay(me) }
     var isProblemOver: Bool { duel.phase == .revealed || duel.phase == .finished }
 
-    /// 정답 공개 중에 판에 표시할 네모
+    /// 끝난 뒤 넘겨 볼 네모: 놓친 것이 있으면 놓친 것만, 없으면 전부
+    var review: [Rect] {
+        let missed = hunt.missed
+        return missed.isEmpty ? hunt.solutions : missed
+    }
+
+    /// 정답 공개 중에 판에 강조할 네모
     var highlight: Rect? {
-        guard isProblemOver, solutions.indices.contains(solutionIndex) else { return nil }
-        return solutions[solutionIndex]
+        guard isProblemOver, review.indices.contains(reviewIndex) else { return nil }
+        return review[reviewIndex]
     }
 
     // MARK: - 내 입력
 
-    func buzz() {
-        guard canBuzz else { return }
+    func make(_ rect: Rect) {
+        guard canPlay else { return }
+        let mark = hunt.mark(rect)
+        lastMark = mark
+        guard mark == .found else { return Haptics.tap() }
         Haptics.place()
+        let count = hunt.found.count
         if isHost {
-            update { $0.buzz(0) }
+            update { $0.setFound(0, count: count) }
         } else {
-            client.sendBuzz()
+            client.sendCount(count)
         }
     }
 
-    func submit() {
-        guard isAnswering, let value = Int(input) else { return }
+    /// '없음' — 더 만들 네모가 없다
+    func claimNone() {
+        guard canPlay else { return }
+        let count = hunt.found.count
         if isHost {
-            update { $0.submit(0, value: value) }
+            update { $0.claimNone(0, count: count) }
         } else {
-            client.sendAnswer(value)
+            client.sendNone(count)
         }
     }
 
@@ -97,10 +111,10 @@ final class DuelModel: ObservableObject {
         switch event {
         case .state(let newDuel):
             if !isHost { apply(newDuel) }
-        case .buzz:
-            if isHost { update { $0.buzz(1) } }
-        case .answer(let value):
-            if isHost { update { $0.submit(1, value: value) } }
+        case .count(let count):
+            if isHost { update { $0.setFound(1, count: count) } }
+        case .claim(let count):
+            if isHost { update { $0.claimNone(1, count: count) } }
         case .ready:
             if isHost { markReady(1) }
         }
@@ -134,16 +148,13 @@ final class DuelModel: ObservableObject {
         let previous = duel
         duel = next
         if next.seed != previous.seed || next.level != previous.level {
-            puzzle = next.puzzle
-            solutions = puzzle.solutions()
-            solutionIndex = 0
-            input = ""
+            hunt = Hunt(puzzle: next.puzzle)
+            lastMark = nil
+            selection = nil
+            reviewIndex = 0
         }
-        if next.phase == .answering, previous.phase != .answering {
-            input = ""
-            if next.answerer != me { Haptics.tap() }
-        }
-        if let attempt = next.lastAttempt, attempt != previous.lastAttempt || next.scores != previous.scores {
+        if next.phase != .thinking { selection = nil }
+        if let attempt = next.lastAttempt, attempt != previous.lastAttempt {
             if attempt.correct == (attempt.player == me) { Haptics.success() } else { Haptics.failure() }
         } else if next.outcome == .timeUp, previous.outcome == nil {
             Haptics.failure()
@@ -169,10 +180,8 @@ final class DuelModel: ObservableObject {
     private func tick(_ seconds: Double) {
         guard !opponentLeft, !isProblemOver else { return }
         if isHost {
-            // 참가자의 답은 네트워크를 건너오므로 1초 더 기다려 준다
             var next = duel
-            let grace: Double = next.answerer == 1 ? 1 : 0
-            if next.tick(seconds, answerGrace: grace) {
+            if next.tick(seconds) {
                 apply(next)
                 client.sendState(next)
             } else {

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>네모 몇 개</string>
+	<string>네모 만들기</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ko</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

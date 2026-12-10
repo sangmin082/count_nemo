@@ -77,6 +77,16 @@ final class OnlinePlayTests: XCTestCase {
         XCTFail("상태에 '\(text)' 없음: \(element("status").label)")
     }
 
+    /// 판 위에서 (top,left) 칸부터 (bottom,right) 칸까지 끌어 네모를 만든다
+    private func make(_ top: Int, _ left: Int, _ bottom: Int, _ right: Int, size: Int = 4) {
+        let board = element("board")
+        func point(_ row: Int, _ col: Int) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: CGVector(dx: (Double(col) + 0.5) / Double(size),
+                                                            dy: (Double(row) + 0.5) / Double(size)))
+        }
+        point(top, left).press(forDuration: 0.2, thenDragTo: point(bottom, right))
+    }
+
     func testDuelAgainstPeer() async throws {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-uiTestSeed", "42"]
@@ -103,39 +113,41 @@ final class OnlinePlayTests: XCTestCase {
         let start = try await peer.receive()
         XCTAssertEqual(start["type"] as? String, "start")
 
-        // 방장이 첫 문제를 보낸다: 쉬움 · 씨앗 42 → 정답 5
+        // 방장이 첫 문제를 보낸다: 쉬움 · 씨앗 42 → 네모 5개
         var state = try await peer.receiveState()
         XCTAssertEqual(state["phase"] as? String, "thinking")
         XCTAssertEqual(state["level"] as? String, "easy")
         XCTAssertEqual(state["seed"] as? Int, 42)
         XCTAssertEqual(state["answer"] as? Int, 5)
-        XCTAssertTrue(app.buttons["buzz"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["none"].waitForExistence(timeout: 10))
         XCTAssertEqual(element("target").label, "6")
-        shot("13-duel-thinking")
+        shot("13-duel-start")
 
-        // 상대가 버저를 누르고 틀린다 → 상대만 이 문제에서 빠진다
-        try await peer.act(["buzz": true])
+        // 상대가 둘을 찾은 뒤 없음을 잘못 누른다 → 상대만 이 문제에서 빠진다
+        try await peer.act(["count": 2])
         state = try await peer.receiveState()
-        XCTAssertEqual(state["phase"] as? String, "answering")
-        XCTAssertEqual(state["answerer"] as? Int, 1)
-        waitForStatus(containing: "상대가 답하는 중")
-        XCTAssertFalse(app.buttons["buzz"].isEnabled)
-        try await peer.act(["answer": 6])
+        XCTAssertEqual(state["found"] as? [Int], [0, 2])
+        try await peer.act(["done": 2])
         state = try await peer.receiveState()
         XCTAssertEqual(state["phase"] as? String, "thinking")
         XCTAssertEqual(state["locked"] as? [Bool], [false, true])
-        waitForStatus(containing: "상대가 틀렸습니다")
-        XCTAssertTrue(element("attempt").label.contains("6"), element("attempt").label)
-        // 틀린 사람의 버저는 받지 않는다
-        try await peer.act(["buzz": true])
+        XCTAssertTrue(element("attempt").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("attempt").label.contains("2"), element("attempt").label)
+        XCTAssertEqual(element("found-opponent").label, "2개")
+        // 빠진 사람의 없음은 받지 않는다
+        try await peer.act(["done": 5])
 
-        // 앱이 버저를 누르고 맞힌다
-        tap("buzz")
-        state = try await peer.receiveState()
-        XCTAssertEqual(state["answerer"] as? Int, 0, "틀린 상대의 버저가 받아들여졌습니다")
-        tap("key-5")
-        shot("14-duel-answering")
-        tap("submit")
+        // 앱이 네모 다섯 개를 모두 만든다 — 만들 때마다 개수가 상대에게 간다
+        let boxes = [(0, 0, 1, 0), (0, 0, 2, 0), (0, 3, 3, 3), (2, 2, 3, 2), (2, 1, 3, 2)]
+        for (k, box) in boxes.enumerated() {
+            make(box.0, box.1, box.2, box.3)
+            state = try await peer.receiveState()
+            XCTAssertEqual(state["found"] as? [Int], [k + 1, 2], "빠진 상대의 없음이 받아들여졌거나 개수가 어긋났습니다")
+            XCTAssertEqual(state["phase"] as? String, "thinking")
+        }
+        XCTAssertEqual(element("found-me").label, "5개")
+        shot("14-duel-making")
+        tap("none")
         state = try await peer.receiveState()
         XCTAssertEqual(state["phase"] as? String, "revealed")
         XCTAssertEqual(state["outcome"] as? String, "solved")
@@ -155,19 +167,18 @@ final class OnlinePlayTests: XCTestCase {
         XCTAssertEqual(state["phase"] as? String, "thinking")
         XCTAssertEqual(state["seed"] as? Int, 43)
         XCTAssertEqual(state["locked"] as? [Bool], [false, false])
+        XCTAssertEqual(state["found"] as? [Int], [0, 0])
         let secondAnswer = try XCTUnwrap(state["answer"] as? Int)
 
-        // 이번에는 상대가 맞힌다
-        try await peer.act(["buzz": true])
-        _ = try await peer.receiveState()
-        try await peer.act(["answer": secondAnswer])
+        // 이번에는 상대가 먼저 모두 만든다
+        try await peer.act(["done": secondAnswer])
         state = try await peer.receiveState()
         XCTAssertEqual(state["scores"] as? [Int], [1, 1])
         XCTAssertEqual(state["phase"] as? String, "revealed")
-        waitForStatus(containing: "상대가 맞혔습니다")
+        waitForStatus(containing: "상대가 먼저 모두 만들었습니다")
         XCTAssertEqual(element("score-opponent").label, "1")
         XCTAssertTrue(element("solution-index").label.contains("/ \(secondAnswer)"), element("solution-index").label)
-        shot("16-duel-opponent-correct")
+        shot("16-duel-opponent-first")
 
         // 상대가 나가면 앱이 알려 준다
         peer.task.cancel(with: .goingAway, reason: nil)

@@ -3,7 +3,7 @@ import XCTest
 /// 시뮬레이터에서 실제로 앱을 눌러 보며 주요 흐름을 확인하고 스크린샷을 남긴다.
 /// 스크린샷은 xcresult 첨부로 저장되어 ui-tests 워크플로가 아티팩트로 올린다.
 ///
-/// `-uiTestSeed 42`로 문제를 고정한다. 쉬움 · 씨앗 42는 타깃 넘버 6, 정답 5개
+/// `-uiTestSeed 42`로 문제를 고정한다. 쉬움 · 씨앗 42는 타깃 넘버 6, 네모 5개
 /// (엔진 테스트 `testGeneratorIsPinned`가 같은 값을 붙잡고 있다).
 final class PlaythroughTests: XCTestCase {
 
@@ -58,6 +58,21 @@ final class PlaythroughTests: XCTestCase {
         XCTFail("상태에 '\(text)' 없음: \(element("status").label)", file: file, line: line)
     }
 
+    /// 판 위에서 (top,left) 칸부터 (bottom,right) 칸까지 끌어 네모를 만든다. 한 칸이면 누른다
+    private func make(_ top: Int, _ left: Int, _ bottom: Int, _ right: Int, size: Int = 4) {
+        let board = element("board")
+        XCTAssertTrue(board.waitForExistence(timeout: 5))
+        func point(_ row: Int, _ col: Int) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: CGVector(dx: (Double(col) + 0.5) / Double(size),
+                                                            dy: (Double(row) + 0.5) / Double(size)))
+        }
+        if top == bottom, left == right {
+            point(top, left).tap()
+        } else {
+            point(top, left).press(forDuration: 0.2, thenDragTo: point(bottom, right))
+        }
+    }
+
     // MARK: - 시나리오
 
     func testHomeAndRules() {
@@ -69,48 +84,59 @@ final class PlaythroughTests: XCTestCase {
         tapButton(containing: "닫기")
     }
 
-    func testSoloRightThenWrong() {
+    func testSoloCompleteThenMissed() {
         tap("level-easy")
         tapButton(containing: "혼자 풀기")
 
-        // 첫 문제: 정답 5
+        // 첫 문제: 타깃 넘버 6, 네모 5개
         XCTAssertTrue(element("target").waitForExistence(timeout: 5))
         XCTAssertEqual(element("target").label, "6")
         XCTAssertEqual(element("board").value as? String, "2 0 0 3, 4 5 2 0, 0 0 5 0, 4 0 1 3")
-        XCTAssertFalse(app.buttons["submit"].isEnabled)
         shot("03-solo-problem")
-        tap("key-1")
-        tap("key-delete")
-        tap("key-5")
-        XCTAssertEqual(element("answer").label, "5")
-        tap("submit")
+
+        // 합이 틀린 네모는 그냥 넘어간다
+        make(1, 1, 1, 1)
+        waitForStatus(containing: "합이 5")
+        XCTAssertEqual(element("found-count").label, "0개")
+
+        make(0, 0, 1, 0)                       // 2 + 4
+        waitForStatus(containing: "찾았습니다")
+        XCTAssertEqual(element("found-count").label, "1개")
+        make(1, 0, 0, 0)                       // 거꾸로 끌어도 같은 네모
+        waitForStatus(containing: "이미 찾은")
+        XCTAssertEqual(element("found-count").label, "1개")
+        make(0, 0, 2, 0)                       // 빈칸까지 넓힌 네모
+        make(0, 3, 3, 3)                       // 3 + 3
+        make(2, 2, 3, 2)                       // 5 + 1
+        XCTAssertEqual(element("found-count").label, "4개")
+        shot("04-solo-making")
+        make(2, 1, 3, 2)                       // 빈 줄을 품은 5 + 1
+        XCTAssertEqual(element("found-count").label, "5개")
+        tap("none")
         waitForStatus(containing: "정답!")
         XCTAssertTrue(element("solution-index").label.contains("1 / 5"), element("solution-index").label)
-        shot("04-solo-correct")
         tap("solution-next")
         XCTAssertTrue(element("solution-index").label.contains("2 / 5"), element("solution-index").label)
-        tap("solution-prev")
-        tap("solution-prev")
-        XCTAssertTrue(element("solution-index").label.contains("5 / 5"), element("solution-index").label)
-        shot("05-solo-solution")
+        shot("05-solo-complete")
 
-        // 둘째 문제: 일부러 틀린다 (정답은 많아야 7개)
+        // 둘째 문제: 하나만 만들고 없음 → 남은 둘을 보여 준다
         tap("next")
         XCTAssertTrue(element("title").label.contains("2"), element("title").label)
-        tap("key-9")
-        tap("key-9")
-        tap("submit")
-        waitForStatus(containing: "오답")
-        XCTAssertTrue(element("my-answer").label.contains("99"), element("my-answer").label)
+        XCTAssertEqual(element("board").value as? String, "4 0 0 0, 0 2 0 0, 0 0 2 0, 4 5 4 3")
+        make(0, 0, 3, 0)                       // 4 + 4
+        XCTAssertEqual(element("found-count").label, "1개")
+        tap("none")
+        waitForStatus(containing: "아직 2개가 남아")
+        XCTAssertTrue(element("solution-index").label.contains("1 / 2"), element("solution-index").label)
         XCTAssertTrue(element("record").label.contains("연속 0"), element("record").label)
-        shot("06-solo-wrong")
+        shot("06-solo-missed")
     }
 
     func testHardBoardFits() {
         tap("level-hard")
         tapButton(containing: "혼자 풀기")
         XCTAssertTrue(element("board").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["key-0"].isHittable, "숫자판이 화면 밖으로 밀려났습니다")
+        XCTAssertTrue(app.buttons["none"].isHittable, "없음 버튼이 화면 밖으로 밀려났습니다")
         shot("07-solo-hard")
     }
 }

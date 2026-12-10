@@ -19,19 +19,23 @@ struct SoloScreen: View {
                 TargetHeader(target: model.puzzle.target, remaining: model.remaining)
                     .padding(.horizontal, 20)
 
-                PuzzleBoardView(puzzle: model.puzzle, highlight: model.highlight)
+                PuzzleBoardView(puzzle: model.puzzle,
+                                found: model.hunt.found,
+                                highlight: model.highlight,
+                                selection: $model.selection,
+                                onMake: onMake)
                     .padding(.horizontal, 16)
 
                 Text(status)
                     .font(.system(.subheadline, weight: .semibold))
-                    .foregroundStyle(model.result == .correct ? Theme.accent : Theme.ink)
+                    .foregroundStyle(model.result == .complete ? Theme.accent : Theme.ink)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("status")
 
                 panel
-                    .frame(height: 206, alignment: .top)
+                    .frame(height: 150, alignment: .top)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
@@ -41,33 +45,49 @@ struct SoloScreen: View {
     }
 
     private var status: LocalizedStringKey {
+        let total = model.hunt.solutions.count
+        let missed = model.hunt.missed.count
         switch model.result {
-        case .none: "합이 \(model.puzzle.target)인 네모는 모두 몇 개일까요?"
-        case .some(.correct): "정답! 네모는 \(model.answer)개"
-        case .some(.wrong): "오답. 네모는 \(model.answer)개입니다"
-        case .some(.timeUp): "시간 종료. 네모는 \(model.answer)개입니다"
+        case .some(.complete): return "정답! 네모 \(total)개를 모두 만들었습니다"
+        case .some(.missed): return "아직 \(missed)개가 남아 있었습니다"
+        case .some(.timeUp): return "시간 종료. \(missed)개를 못 만들었습니다"
+        case .none: break
         }
+        if let selection = model.selection {
+            return "지금 네모의 합 \(model.puzzle.sum(of: selection))"
+        }
+        if let mark = model.lastMark {
+            return markText(mark, foundCount: model.hunt.found.count)
+        }
+        return "판을 끌어서 합이 \(model.puzzle.target)인 네모를 만드세요"
+    }
+
+    /// 문제가 끝나면 판을 끌 수 없다
+    private var onMake: ((Rect) -> Void)? {
+        guard model.result == nil else { return nil }
+        return { model.make($0) }
+    }
+
+    private var reviewTitle: LocalizedStringKey {
+        model.hunt.missed.isEmpty ? "만든 네모 다시 보기" : "놓친 네모"
     }
 
     @ViewBuilder
     private var panel: some View {
         if model.result == nil {
-            Keypad(text: $model.input) { model.submit() }
+            NoneButtonPanel(foundCount: model.hunt.found.count, isEnabled: true) { model.claimNone() }
         } else {
-            VStack(spacing: 10) {
-                SolutionBrowser(count: model.solutions.count, index: $model.solutionIndex)
-
+            VStack(spacing: 8) {
                 HStack {
-                    if let submitted = model.submitted {
-                        Text("내 답 \(submitted)")
-                            .accessibilityIdentifier("my-answer")
-                    }
+                    Text(reviewTitle)
                     Spacer()
                     Text("\(model.record.solved) / \(model.record.played) 정답 · 연속 \(model.record.streak)")
                         .accessibilityIdentifier("record")
                 }
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(Theme.inkSoft)
+
+                SolutionBrowser(count: model.review.count, index: $model.reviewIndex)
 
                 Spacer(minLength: 0)
 

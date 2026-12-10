@@ -13,7 +13,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = ROOT / "CountNemo"
 
 STRINGS = {
-    # 공통
     "쉬움": "Easy",
     "보통": "Normal",
     "어려움": "Hard",
@@ -25,55 +24,25 @@ STRINGS = {
     "남은 시간": "Time left",
     "문제 판": "Board",
     "문제 %lld": "Problem %lld",
-    "답 제출": "Submit answer",
-    "지우기": "Delete",
     "다음 문제": "Next problem",
     "네모 %lld / %lld": "Box %lld / %lld",
     "만들 수 있는 네모가 없습니다": "No box makes the target",
-    # 홈
-    "네모 몇 개": "Count Boxes",
-    "합이 타깃 넘버가 되는 네모를 모두 세어 보세요": "Count every box that adds up to the target",
+    "네모 만들기": "Make Boxes",
     "규칙 보기": "Rules",
     "한 장으로 끝나는 규칙": "One page, that's all",
     "혼자 풀기": "Solo",
-    "5분 안에, 답은 한 번만": "Five minutes, one answer",
     "온라인 대전": "Online",
-    "방코드로 친구와 버저 대결": "Buzzer duel with a friend",
     "%lld / %lld 정답 · 최고 연속 %lld": "%lld / %lld correct · best streak %lld",
     "문제마다 5분 · 빈칸은 0 · 크기가 다르면 다른 네모":
         "5 minutes a problem · blanks are 0 · a different size is a different box",
-    # 혼자 풀기
-    "합이 %lld인 네모는 모두 몇 개일까요?": "How many boxes add up to %lld?",
-    "정답! 네모는 %lld개": "Correct! %lld boxes",
-    "오답. 네모는 %lld개입니다": "Wrong. There are %lld boxes",
     "시간 종료. 네모는 %lld개입니다": "Time's up. There are %lld boxes",
-    "내 답 %lld": "Your answer %lld",
     "%lld / %lld 정답 · 연속 %lld": "%lld / %lld correct · streak %lld",
-    # 대결
     "나": "You",
     "상대": "Opponent",
-    "오답": "Wrong",
-    "버저": "Buzz",
-    "네모를 다 세었으면 버저를 누르세요": "Buzz in when you've counted them all",
-    "틀렸습니다. 이 문제에는 다시 답할 수 없습니다": "Wrong. You can't answer this problem again",
-    "상대가 틀렸습니다. 천천히 세어 보세요": "Your opponent got it wrong. Take your time",
-    "%lld초 안에 답하세요": "Answer within %lld seconds",
-    "상대가 답하는 중 · %lld초": "Opponent is answering · %llds",
-    "상대가 맞혔습니다. 네모는 %lld개": "Your opponent got it. %lld boxes",
     "둘 다 틀렸습니다. 네모는 %lld개입니다": "Both wrong. There are %lld boxes",
-    "승리! 먼저 두 문제를 맞혔습니다": "You win! First to two correct answers",
-    "패배. 상대가 먼저 두 문제를 맞혔습니다": "You lose. Your opponent got two first",
-    "내 답: %lld": "Your answer: %lld",
-    "상대의 답: %lld": "Opponent's answer: %lld",
-    "내 답: 시간 초과": "Your answer: out of time",
-    "상대의 답: 시간 초과": "Opponent's answer: out of time",
     "상대가 나가서 대결이 끝났습니다": "Your opponent left. The duel is over",
     "상대를 기다리는 중…": "Waiting for your opponent…",
     "한 판 더": "Play again",
-    # 온라인 로비
-    "친구와 버저 대결": "Buzzer duel",
-    "방을 만들어 코드를 공유하거나, 받은 코드로 입장하세요. 같은 문제를 보고 먼저 버저를 눌러 맞히는 대결입니다. 두 문제를 먼저 맞히면 이깁니다.":
-        "Create a room and share the code, or join with one. You both see the same problem and race to buzz in with the right count. First to two wins.",
     "난이도": "Level",
     "방 만들기": "Create room",
     "방코드로 입장": "Join with a code",
@@ -83,7 +52,6 @@ STRINGS = {
     "친구에게 이 코드를 보내주세요. 입장하는 즉시 첫 문제가 나옵니다.":
         "Send this code to a friend. The first problem appears as soon as they join.",
     "코드 공유하기": "Share code",
-    "네모 몇 개에서 버저 대결 하자! 방코드: %@": "Buzzer duel in Count Boxes! Room code: %@",
     "연결 중…": "Connecting…",
     "서버가 잠들어 있으면 깨우는 데 최대 1분 정도 걸릴 수 있어요.": "If the server is asleep it can take up to a minute to wake.",
     "매칭 완료": "Matched",
@@ -93,31 +61,60 @@ STRINGS = {
     "존재하지 않는 방 코드입니다.": "No room has that code.",
     "방이 가득 찼습니다.": "That room is full.",
     "알 수 없는 오류가 발생했습니다.": "Something went wrong.",
-    # 규칙
-    "숫자를 더해 타깃 넘버가 되는 네모가 모두 몇 개인지 맞히는 게임입니다.":
-        "Work out how many boxes on the board add up to the target number.",
     "예시 · 타깃 넘버 5 → 네모 %lld개": "Example · target 5 → %lld boxes",
     "문제 판과 타깃 넘버": "Board and target",
     "정사각형 칸으로 된 판이 나옵니다. 일부 칸에는 숫자가 적혀 있고, 판 위에 타깃 넘버가 주어집니다.":
         "You get a grid of square cells. Some hold a number, and a target number is shown above.",
-    "네모 찾기": "Finding boxes",
-    "격자선을 따라 만든 네모(정사각형과 직사각형 모두) 가운데, 안에 든 숫자를 더하면 타깃 넘버가 되는 네모가 몇 개인지 셉니다. 빈칸은 0입니다.":
-        "Among all boxes drawn along the grid lines (squares and rectangles alike), count the ones whose numbers add up to the target. Blank cells are 0.",
     "다르면 다른 네모": "Different means different",
-    "같은 숫자를 품고 있어도 위치나 크기가 다르면 다른 네모입니다. 빈칸 쪽으로 넓힌 네모도 따로 셉니다.":
-        "Boxes holding the same numbers still count separately if their position or size differs — including ones stretched over blank cells.",
     "제한 시간": "Time limit",
-    "문제마다 5분입니다. 혼자 풀기에서는 답을 한 번만 낼 수 있습니다.": "Five minutes a problem. In Solo you get one answer.",
-    "버저 대결": "Buzzer duel",
-    "온라인 대전에서는 다 센 사람이 버저를 누르고 10초 안에 답합니다. 틀리면 그 문제에는 다시 답할 수 없고, 먼저 두 문제를 맞히면 이깁니다.":
-        "Online, whoever finishes counting buzzes in and has 10 seconds to answer. Get it wrong and you're out of that problem. First to two correct answers wins.",
     "요령": "Tips",
     "숫자 하나짜리 네모부터 찾고, 두 칸, 세 칸으로 넓혀 가면 빠뜨리지 않습니다.":
         "Start with single-number boxes, then two cells, then three — you'll miss fewer.",
     "타깃 넘버를 만든 네모 옆에 빈 줄이 있으면, 그 줄까지 넓힌 네모도 정답입니다. 가장 많이 놓치는 곳입니다.":
         "If a matching box has a blank row or column beside it, the box stretched over that line counts too. That's the one people miss.",
-    "버저는 신중하게. 틀리면 상대는 남은 시간 동안 혼자 천천히 셀 수 있습니다.":
-        "Buzz carefully. If you're wrong, your opponent gets the rest of the clock alone.",
+    "%lld개": "%lld",
+    "같은 문제를 각자 풉니다. 먼저 모두 만들고 없음을 누른 사람이 그 문제를 가져갑니다. 남아 있는데 없음을 누르면 그 문제에서 빠지고, 먼저 두 문제를 가져가면 이깁니다.":
+        "You each work on the same problem. Whoever makes every box first and taps No more takes it. Tap No more while some are left and you're out of that problem. First to take two wins.",
+    "같은 숫자를 품고 있어도 위치나 크기가 다르면 다른 네모입니다. 빈칸 쪽으로 넓힌 네모도 따로 만들어야 합니다.":
+        "Boxes holding the same numbers are still different if their position or size differs — you need the ones stretched over blank cells too.",
+    "네모 만들기에서 한 판 하자! 방코드: %@": "Play me in Make Boxes! Room code: %@",
+    "놓친 네모": "Boxes you missed",
+    "다 만들었으면 없음": "Make them all, then No more",
+    "더 만들 네모가 없다고 생각하면 없음을 누릅니다. 정말 다 만들었으면 정답, 하나라도 남아 있었으면 오답입니다. 합이 틀린 네모를 만드는 것은 벌점이 없습니다.":
+        "When you think there are none left, tap No more. If you really made them all you're right; if even one was left you're wrong. Making a box with the wrong sum costs nothing.",
+    "더 만들 네모가 없으면 누르세요": "Tap when there are none left to make",
+    "만든 네모 다시 보기": "Review your boxes",
+    "문제마다 5분입니다. 없음은 한 번만 누를 수 있습니다.": "Five minutes a problem. You can tap No more only once.",
+    "방을 만들어 코드를 공유하거나, 받은 코드로 입장하세요. 같은 문제에서 네모를 먼저 모두 만들고 없음을 누르면 그 문제를 가져갑니다. 두 문제를 먼저 가져가면 이깁니다.":
+        "Create a room and share the code, or join with one. On the same problem, make every box first and tap No more to take it. First to take two wins.",
+    "방코드로 친구와 빨리 만들기": "Race a friend with a room code",
+    "상대가 %lld개에서 없음을 눌렀지만 더 있었습니다": "Your opponent tapped No more at %lld, but there were more",
+    "상대가 먼저 모두 만들었습니다. 네모는 %lld개": "Your opponent made them all first. %lld boxes",
+    "상대가 틀렸습니다. 천천히 찾아보세요": "Your opponent got it wrong. Take your time",
+    "숫자를 더해 타깃 넘버가 되는 네모를 하나도 빠짐없이 만드는 게임입니다.":
+        "Make every box whose numbers add up to the target, without missing one.",
+    "승리! 먼저 두 문제를 가져갔습니다": "You win! First to take two problems",
+    "시간 종료. %lld개를 못 만들었습니다": "Time's up. You missed %lld",
+    "아직 %lld개가 남아 있었습니다": "There were still %lld left",
+    "아직 %lld개가 남아 있었습니다. 이 문제에서는 빠집니다": "There were still %lld left. You're out of this problem",
+    "없음": "No more",
+    "없음으로 끝내기": "Finish with No more",
+    "없음은 신중하게. 틀리면 상대는 남은 시간 동안 혼자 천천히 찾을 수 있습니다.":
+        "Be careful with No more. If you're wrong, your opponent gets the rest of the clock alone.",
+    "이미 찾은 네모입니다": "You already made that box",
+    "정답! 네모 %lld개를 먼저 모두 만들었습니다": "Correct! You made all %lld boxes first",
+    "정답! 네모 %lld개를 모두 만들었습니다": "Correct! You made all %lld boxes",
+    "지금 네모의 합 %lld": "This box adds up to %lld",
+    "찾았습니다! 지금까지 %lld개": "Got one! %lld so far",
+    "찾은 네모": "Boxes made",
+    "친구와 빨리 만들기": "Race a friend",
+    "탈락": "Out",
+    "판을 끌어서 합이 %lld인 네모를 만드세요": "Drag on the board to make boxes that add up to %lld",
+    "판을 손가락으로 끌어 네모(정사각형과 직사각형 모두)를 만듭니다. 안에 든 숫자의 합이 타깃 넘버면 찾은 네모로 남습니다. 빈칸은 0이고, 한 칸은 톡 누르면 됩니다.":
+        "Drag a finger across the board to make a box (square or rectangle). If its numbers add up to the target it stays as a found box. Blank cells are 0, and a single cell is just a tap.",
+    "패배. 상대가 먼저 두 문제를 가져갔습니다": "You lose. Your opponent took two first",
+    "합이 %lld입니다. 타깃 넘버가 아닙니다": "That adds up to %lld, not the target",
+    "합이 타깃 넘버가 되는 네모를 모두 만들어 보세요": "Make every box that adds up to the target",
 }
 
 
@@ -130,7 +127,7 @@ def catalog(entries):
     for ko in sorted(entries):
         strings[ko] = {"localizations": {
             "en": {"stringUnit": {"state": "translated", "value": entries[ko]}},
-            "ko": {"stringUnit": {"state": "translated", "value": ko if ko != "CFBundleDisplayName" else "네모 몇 개"}},
+            "ko": {"stringUnit": {"state": "translated", "value": ko if ko != "CFBundleDisplayName" else "네모 만들기"}},
         }}
     return json.dumps({"sourceLanguage": "ko", "strings": strings, "version": "1.0"},
                       ensure_ascii=False, indent=2) + "\n"
@@ -171,5 +168,5 @@ if __name__ == "__main__":
             print("코드에 없음:", key)
         sys.exit(1 if missing else 0)
     (APP / "Localizable.xcstrings").write_text(catalog(STRINGS))
-    (APP / "InfoPlist.xcstrings").write_text(catalog({"CFBundleDisplayName": "Count Boxes"}))
+    (APP / "InfoPlist.xcstrings").write_text(catalog({"CFBundleDisplayName": "Make Boxes"}))
     print(f"{len(STRINGS)}개 문구를 썼습니다")

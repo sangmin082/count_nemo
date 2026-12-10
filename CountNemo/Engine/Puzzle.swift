@@ -7,6 +7,19 @@ struct Rect: Hashable, Codable {
     let bottom: Int
     let right: Int
 
+    /// 드래그의 시작 칸과 끝 칸을 두 꼭짓점으로 하는 네모
+    init(from start: (row: Int, col: Int), to end: (row: Int, col: Int)) {
+        self.init(top: min(start.row, end.row), left: min(start.col, end.col),
+                  bottom: max(start.row, end.row), right: max(start.col, end.col))
+    }
+
+    init(top: Int, left: Int, bottom: Int, right: Int) {
+        self.top = top
+        self.left = left
+        self.bottom = bottom
+        self.right = right
+    }
+
     var height: Int { bottom - top + 1 }
     var width: Int { right - left + 1 }
 

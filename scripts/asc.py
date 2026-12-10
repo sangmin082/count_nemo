@@ -83,6 +83,24 @@ def next_build_number(app_id, minimum):
     return max(latest + 1, minimum)
 
 
+def ensure_app_name(app_id, name):
+    """App Store Connect의 앱 이름(한국어)을 Info.plist의 이름과 맞춘다. 실패해도 업로드는 계속한다."""
+    try:
+        infos = call("GET", f"/v1/apps/{app_id}/appInfos", soft=True)["data"]
+        for info in infos:
+            locs = call("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations", {"limit": 50}, soft=True)["data"]
+            for loc in locs:
+                attrs = loc["attributes"]
+                if not (attrs.get("locale") or "").startswith("ko") or attrs.get("name") == name:
+                    continue
+                call("PATCH", f"/v1/appInfoLocalizations/{loc['id']}", soft=True, body={"data": {
+                    "type": "appInfoLocalizations", "id": loc["id"], "attributes": {"name": name},
+                }})
+                print(f"앱 이름을 바꿨습니다: {attrs.get('name')} → {name}")
+    except ApiError as e:
+        print(f"::warning::앱 이름 변경 실패(업로드는 계속합니다): {str(e)[:300]}")
+
+
 def ensure_internal_testers(app_id):
     """계정 소유자·관리자를 내부 테스터 그룹에 넣는다. 그룹은 모든 빌드를 자동으로 받는다.
 
@@ -160,6 +178,7 @@ def main():
         )
         sys.exit(f"::error::App Store Connect에 {args.bundle_id} 앱이 없습니다. 실행 요약(Summary)의 안내를 따라 주세요.")
 
+    ensure_app_name(app["id"], args.name)
     ensure_internal_testers(app["id"])
 
     build = next_build_number(app["id"], args.min_build)
