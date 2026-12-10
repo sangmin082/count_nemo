@@ -3,6 +3,7 @@
 
 - 번들 ID가 없으면 등록한다.
 - 앱 레코드가 있는지 확인한다(애플이 API로 앱 생성을 막아 두어 이것만은 웹에서 한 번 만들어야 한다).
+- 계정 소유자·관리자를 내부 테스터 그룹에 넣는다.
 - TestFlight에 올라간 가장 큰 빌드 번호 + 1을 다음 빌드 번호로 정한다.
 
 환경 변수: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH
@@ -34,7 +35,11 @@ def token():
     )
 
 
-def call(method, path, params=None, body=None):
+class ApiError(Exception):
+    pass
+
+
+def call(method, path, params=None, body=None, soft=False):
     url = API + path
     if params:
         url += "?" + urllib.parse.urlencode(params)
@@ -44,9 +49,12 @@ def call(method, path, params=None, body=None):
     req.add_header("Content-Type", "application/json")
     try:
         with urllib.request.urlopen(req) as res:
-            return json.load(res)
+            text = res.read()
+            return json.loads(text) if text else {}
     except urllib.error.HTTPError as e:
         detail = e.read().decode(errors="replace")
+        if soft:
+            raise ApiError(f"{method} {path} ({e.code}): {detail}")
         sys.exit(f"::error::App Store Connect API {method} {path} 실패 ({e.code}): {detail}")
 
 
@@ -73,6 +81,45 @@ def next_build_number(app_id, minimum):
     builds = call("GET", "/v1/builds", {"filter[app]": app_id, "sort": "-version", "limit": 1})["data"]
     latest = max((int(b["attributes"]["version"]) for b in builds if b["attributes"]["version"].isdigit()), default=0)
     return max(latest + 1, minimum)
+
+
+def ensure_internal_testers(app_id):
+    """계정 소유자·관리자를 내부 테스터 그룹에 넣는다. 그룹은 모든 빌드를 자동으로 받는다.
+
+    로그가 공개되므로 이메일은 찍지 않는다. 실패해도 업로드는 계속한다.
+    """
+    try:
+        groups = call("GET", "/v1/betaGroups",
+                      {"filter[app]": app_id, "filter[isInternalGroup]": "true", "limit": 50}, soft=True)["data"]
+        if groups:
+            group_id = groups[0]["id"]
+        else:
+            group_id = call("POST", "/v1/betaGroups", soft=True, body={"data": {
+                "type": "betaGroups",
+                "attributes": {"name": "Internal", "isInternalGroup": True, "hasAccessToAllBuilds": True},
+                "relationships": {"app": {"data": {"type": "apps", "id": app_id}}},
+            }})["data"]["id"]
+            print("내부 테스터 그룹을 만들었습니다")
+        users = call("GET", "/v1/users", {"limit": 200}, soft=True)["data"]
+        owners = [u["attributes"] for u in users
+                  if {"ACCOUNT_HOLDER", "ADMIN"} & set(u["attributes"].get("roles") or [])]
+        testers = call("GET", f"/v1/betaGroups/{group_id}/betaTesters", {"limit": 200}, soft=True)["data"]
+        present = {(t["attributes"].get("email") or "").lower() for t in testers}
+        added = 0
+        for user in owners:
+            email = user.get("username") or ""
+            if not email or email.lower() in present:
+                continue
+            call("POST", "/v1/betaTesters", soft=True, body={"data": {
+                "type": "betaTesters",
+                "attributes": {"email": email, "firstName": user.get("firstName") or "",
+                               "lastName": user.get("lastName") or ""},
+                "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": group_id}]}},
+            }})
+            added += 1
+        print(f"내부 테스터: 관리자 {len(owners)}명 중 {added}명을 새로 추가했습니다")
+    except ApiError as e:
+        print(f"::warning::내부 테스터 추가 실패(업로드는 계속합니다): {str(e)[:300]}")
 
 
 def summary(text):
@@ -112,6 +159,8 @@ def main():
             "3. 이 워크플로를 다시 실행하세요."
         )
         sys.exit(f"::error::App Store Connect에 {args.bundle_id} 앱이 없습니다. 실행 요약(Summary)의 안내를 따라 주세요.")
+
+    ensure_internal_testers(app["id"])
 
     build = next_build_number(app["id"], args.min_build)
     print(f"앱 ID {app['id']}, 다음 빌드 번호 {build}")
