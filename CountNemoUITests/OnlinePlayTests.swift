@@ -68,8 +68,8 @@ final class OnlinePlayTests: XCTestCase {
         target.tap()
     }
 
-    private func waitForStatus(containing text: String) {
-        let deadline = Date().addingTimeInterval(10)
+    private func waitForStatus(containing text: String, timeout: TimeInterval = 10) {
+        let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if element("status").exists, element("status").label.contains(text) { return }
             usleep(200_000)
@@ -171,7 +171,8 @@ final class OnlinePlayTests: XCTestCase {
 
         // 상대가 나가면 앱이 알려 준다
         peer.task.cancel(with: .goingAway, reason: nil)
-        waitForStatus(containing: "상대가 나가서 대결이 끝났습니다")
+        // 서버가 끊긴 연결을 알아채는 데 시간이 걸릴 수 있다
+        waitForStatus(containing: "상대가 나가서 대결이 끝났습니다", timeout: 45)
         shot("17-duel-left")
         tap("leave")
         XCTAssertTrue(app.staticTexts["네모 몇 개"].waitForExistence(timeout: 5))

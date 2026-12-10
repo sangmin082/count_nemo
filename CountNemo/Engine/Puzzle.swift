@@ -46,6 +46,11 @@ enum Level: String, CaseIterable, Codable {
         }
     }
 
+    /// 판에 적혀 있어야 하는 숫자의 최소 개수
+    var minNumbers: Int {
+        size * size * (fillPercent - 15) / 100
+    }
+
     /// 타깃 넘버의 최솟값. 보통·어려움은 숫자 하나로는 만들 수 없게 한다
     var minTarget: Int {
         switch self {
@@ -173,6 +178,8 @@ struct Puzzle: Equatable {
             let cells = (0..<size * size).map { _ in
                 rng.next(below: 100) < level.fillPercent ? 1 + rng.next(below: level.maxNumber) : 0
             }
+            // 숫자가 너무 드문 판은 싱거워서 버린다
+            guard cells.filter({ $0 > 0 }).count >= level.minNumbers else { continue }
             // 합 → 그 합을 만드는 네모의 수
             var counts: [Int: Int] = [:]
             for entry in rects(rows: size, cols: size, cells: cells) where entry.sum >= level.minTarget {

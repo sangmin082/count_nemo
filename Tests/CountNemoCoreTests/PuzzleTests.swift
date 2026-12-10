@@ -64,6 +64,7 @@ final class PuzzleTests: XCTestCase {
                 XCTAssertEqual(puzzle.cols, level.size)
                 XCTAssertTrue(puzzle.cells.allSatisfy { (0...level.maxNumber).contains($0) })
                 XCTAssertGreaterThanOrEqual(puzzle.target, level.minTarget)
+                XCTAssertGreaterThanOrEqual(puzzle.cells.filter { $0 > 0 }.count, level.minNumbers)
                 XCTAssertTrue(level.answerRange.contains(puzzle.answer),
                               "\(level) 씨앗 \(seed): 정답 \(puzzle.answer)")
             }
