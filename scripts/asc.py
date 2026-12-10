@@ -44,22 +44,34 @@ def call(method, path, params=None, body=None, soft=False):
     if params:
         url += "?" + urllib.parse.urlencode(params)
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("Authorization", "Bearer " + token())
-    req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req) as res:
-            text = res.read()
-            return json.loads(text) if text else {}
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode(errors="replace")
-        if soft:
-            raise ApiError(f"{method} {path} ({e.code}): {detail}")
-        sys.exit(f"::error::App Store Connect API {method} {path} 실패 ({e.code}): {detail}")
+    # 애플 서버가 가끔 5xx를 낸다. 읽기 요청은 몇 번 다시 해 본다
+    tries = 5 if method == "GET" else 1
+    for attempt in range(tries):
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("Authorization", "Bearer " + token())
+        req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req) as res:
+                text = res.read()
+                return json.loads(text) if text else {}
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")
+            if e.code >= 500 and attempt + 1 < tries:
+                print(f"App Store Connect API {method} {path} ({e.code}) — 다시 시도합니다")
+                time.sleep(15 * (attempt + 1))
+                continue
+            if soft:
+                raise ApiError(f"{method} {path} ({e.code}): {detail}")
+            sys.exit(f"::error::App Store Connect API {method} {path} 실패 ({e.code}): {detail}")
 
 
 def ensure_bundle_id(identifier, name):
-    found = call("GET", "/v1/bundleIds", {"filter[identifier]": identifier, "limit": 200})["data"]
+    try:
+        found = call("GET", "/v1/bundleIds", {"filter[identifier]": identifier, "limit": 200}, soft=True)["data"]
+    except ApiError as e:
+        # 번들 ID는 한 번 등록하면 그대로다. 조회가 안 되면 이미 있다고 보고 넘어간다
+        print(f"::warning::번들 ID 조회 실패(계속합니다): {str(e)[:200]}")
+        return
     if any(b["attributes"]["identifier"] == identifier for b in found):
         print(f"번들 ID 있음: {identifier}")
         return
