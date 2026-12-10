@@ -1,12 +1,18 @@
 import GoogleMobileAds
 import SwiftUI
 
-/// 광고 단위. 지금은 구글이 제공하는 테스트용 ID — 출시 전에 AdMob에서 받은 ID로 바꾼다
+/// 광고 단위. 디버그 빌드에서는 구글의 테스트용 광고를, 배포 빌드에서는 AdMob에 등록한 실제 광고를 쓴다
 /// (앱 ID는 Info.plist의 GADApplicationIdentifier).
 enum AdConfig {
+    #if DEBUG
     static let bannerID = "ca-app-pub-3940256099942544/2435281174"
     static let interstitialID = "ca-app-pub-3940256099942544/4411468910"
     static let rewardedID = "ca-app-pub-3940256099942544/1712485313"
+    #else
+    static let bannerID = "ca-app-pub-1063542820867439/8797610896"
+    static let interstitialID = "ca-app-pub-1063542820867439/3489443893"
+    static let rewardedID = "ca-app-pub-1063542820867439/8243077122"
+    #endif
 
     /// 혼자 풀기에서 문제 몇 개마다 전면 광고를 보여 주는가
     static let problemsPerInterstitial = 3

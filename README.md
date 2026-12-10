@@ -5,8 +5,7 @@
 - Bundle ID: `com.countnemo.game`
 - 한국어/영어 · 온라인 대전과 광고만 네트워크 사용
 - 광고(Google Mobile Ads): 홈 화면 배너, 혼자 풀기 3문제마다·온라인 한 판 뒤 전면 광고, 혼자 풀기의 힌트는 보상형 광고.
-  **지금은 구글의 테스트 광고 ID**를 쓴다 — 출시 전에 `CountNemo/Ads/AdManager.swift`의 광고 단위 ID 세 개와
-  `Info.plist`의 `GADApplicationIdentifier`를 AdMob에서 받은 값으로 바꿔야 한다
+  디버그 빌드는 구글의 테스트 광고, 배포 빌드는 AdMob에 등록한 실제 광고 단위를 쓴다(`CountNemo/Ads/AdManager.swift`)
 - 인앱결제 `com.countnemo.game.removeads`(비소모성, ₩3,300): 광고를 모두 없애고 힌트를 광고 없이 준다.
   TestFlight 워크플로가 App Store Connect에 상품이 없으면 만든다(심사용 스크린샷은 웹에서 올려야 한다)
 
