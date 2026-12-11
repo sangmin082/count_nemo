@@ -497,10 +497,55 @@ def upload_preview(localization_id, media):
     upload("appPreviews", {"mimeType": "video/mp4"}, {"appPreviewSet": ref("appPreviewSets", set_id)}, video)
 
 
+def report_media(localization_id):
+    """올린 스크린샷·미리보기를 애플이 처리했는지 본다"""
+    for kind, child in (("appScreenshotSets", "appScreenshots"), ("appPreviewSets", "appPreviews")):
+        for group in call("GET", f"/v1/appStoreVersionLocalizations/{localization_id}/{kind}", {"limit": 50})["data"]:
+            states = []
+            for item in call("GET", f"/v1/{kind}/{group['id']}/{child}", {"limit": 50})["data"]:
+                delivery = item["attributes"].get("assetDeliveryState") or {}
+                states.append(delivery.get("state") or "?")
+                for error in delivery.get("errors") or []:
+                    print(f"::warning::{child} 처리 오류: {error}")
+            print(f"{child}: {states}")
+
+
+def submit_iap(iap):
+    state = call("GET", f"/v2/inAppPurchases/{iap}")["data"]["attributes"].get("state")
+    print(f"인앱결제 상태: {state}")
+    if state in ("WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"):
+        return
+    call("POST", "/v1/inAppPurchaseSubmissions", body={"data": {
+        "type": "inAppPurchaseSubmissions",
+        "relationships": {"inAppPurchaseV2": ref("inAppPurchases", iap)}}})
+
+
+def submit_version(app_id, version_id):
+    open_states = "READY_FOR_REVIEW,UNRESOLVED_ISSUES"
+    current = call("GET", "/v1/reviewSubmissions",
+                   {"filter[app]": app_id, "filter[state]": open_states, "filter[platform]": "IOS"})["data"]
+    if current:
+        submission = current[0]["id"]
+    else:
+        submission = call("POST", "/v1/reviewSubmissions", body={"data": {
+            "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+            "relationships": {"app": ref("apps", app_id)}}})["data"]["id"]
+    items = call("GET", f"/v1/reviewSubmissions/{submission}/items", {"limit": 50})["data"]
+    if not items:
+        call("POST", "/v1/reviewSubmissionItems", body={"data": {
+            "type": "reviewSubmissionItems",
+            "relationships": {"reviewSubmission": ref("reviewSubmissions", submission),
+                              "appStoreVersion": ref("appStoreVersions", version_id)}}})
+    result = call("PATCH", f"/v1/reviewSubmissions/{submission}", body={"data": {
+        "type": "reviewSubmissions", "id": submission, "attributes": {"submitted": True}}})
+    print(f"심사 제출 상태: {result['data']['attributes'].get('state')}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bundle-id", required=True)
     parser.add_argument("--media", help="screenshots/와 preview.mp4가 든 폴더")
+    parser.add_argument("--submit", action="store_true", help="준비가 끝나면 심사에 제출한다")
     args = parser.parse_args()
     media = pathlib.Path(args.media) if args.media else None
 
@@ -537,6 +582,15 @@ def main():
         if media and localizations.get("ko"):
             step("스크린샷(6.9형)", lambda: upload_screenshots(localizations["ko"], media))
             step("앱 미리보기 영상", lambda: upload_preview(localizations["ko"], media))
+
+    if version:
+        ko = localizations.get("ko")
+        if ko:
+            step("스크린샷·미리보기 처리 상태", lambda: report_media(ko))
+        if args.submit:
+            if iap:
+                step("인앱결제 심사 제출", lambda: submit_iap(iap))
+            step("앱 버전 심사 제출", lambda: submit_version(app_id, version_id))
 
     lines = ["## App Store 출시 준비", "", f"앱 ID {app_id}", "", "### 끝난 것"]
     lines += [f"- {label}" for label in done]

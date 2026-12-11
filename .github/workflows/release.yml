@@ -1,7 +1,7 @@
 name: Release prep
 
 # App Store 출시 준비: 스크린샷과 영상을 찍고, 스토어 정보·가격·판매 지역과 함께 App Store Connect에 올린다.
-# 심사 제출은 하지 않는다. 먼저 TestFlight 워크플로로 빌드를 올려 두어야 한다.
+# submit을 켜면 심사 제출까지 한다. 먼저 TestFlight 워크플로로 빌드를 올려 두어야 한다.
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +9,10 @@ on:
         description: "스크린샷·영상을 새로 찍어 올린다"
         type: boolean
         default: true
+      submit:
+        description: "준비가 끝나면 심사에 제출한다"
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -105,8 +109,7 @@ jobs:
           export ASC_KEY_PATH="$key_path"
           pip install --quiet pyjwt cryptography
           bundle_id=$(sed -n 's/^app_identifier("\(.*\)")$/\1/p' fastlane/Appfile)
-          if [ -d media ]; then
-            python3 scripts/release.py --bundle-id "$bundle_id" --media media
-          else
-            python3 scripts/release.py --bundle-id "$bundle_id"
-          fi
+          args=(--bundle-id "$bundle_id")
+          [ -d media ] && args+=(--media media)
+          [ "${{ inputs.submit }}" = "true" ] && args+=(--submit)
+          python3 scripts/release.py "${args[@]}"
