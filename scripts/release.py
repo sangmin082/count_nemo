@@ -261,18 +261,29 @@ def set_app_info(app_id):
     def age_rating():
         declaration = call("GET", f"/v1/appInfos/{info_id}/ageRatingDeclaration")["data"]
         attributes = dict(AGE_RATING)
-        for _ in range(len(AGE_RATING)):
+        for _ in range(len(AGE_RATING) + 20):
             try:
                 call("PATCH", f"/v1/ageRatingDeclarations/{declaration['id']}", body={"data": {
                     "type": "ageRatingDeclarations", "id": declaration["id"], "attributes": attributes}})
                 return
             except ApiError as e:
-                # API 버전에 없는 항목은 빼고 다시 보낸다
-                unknown = [key for key in attributes if re.search(rf"['\"/]{key}['\"]", str(e))]
-                if not unknown:
+                text = str(e)
+                # 새로 생긴 필수 항목은 '아니오'로 채우고, 이 API 버전에 없는 항목은 빼고 다시 보낸다
+                required = [key for key in re.findall(r"value for the attribute '(\w+)'", text)
+                            if key not in attributes]
+                unknown = [key for key in attributes if re.search(rf"['\"/]{key}['\"]", text)]
+                if required:
+                    for key in required:
+                        attributes[key] = False
+                elif unknown:
+                    for key in unknown:
+                        # 예/아니오로 넣었는데 틀렸다면 단계형 항목이다
+                        if attributes[key] is False and key not in AGE_RATING:
+                            attributes[key] = "NONE"
+                        else:
+                            attributes.pop(key)
+                else:
                     raise
-                for key in unknown:
-                    attributes.pop(key)
         raise ApiError("연령 등급 항목을 맞추지 못했습니다")
     step("연령 등급 설문(해당 없음, 광고 있음)", age_rating)
 
@@ -393,6 +404,26 @@ def attach_build(app_id, version_id):
     print(f"빌드 {build['attributes'].get('version')}을 붙였습니다")
 
 
+def contact_from_other_apps(version_id):
+    """같은 계정의 다른 앱에 저장된 심사 연락처를 가져온다(로그에는 찍지 않는다)"""
+    keys = ("contactFirstName", "contactLastName", "contactPhone", "contactEmail")
+    try:
+        for app in call("GET", "/v1/apps", {"limit": 50})["data"]:
+            for version in call("GET", f"/v1/apps/{app['id']}/appStoreVersions", {"limit": 5})["data"]:
+                if version["id"] == version_id:
+                    continue
+                try:
+                    found = call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail")["data"]
+                except ApiError:
+                    continue
+                if found and found["attributes"].get("contactPhone"):
+                    print("심사 연락처는 계정의 다른 앱에 저장된 것을 그대로 씁니다")
+                    return {key: found["attributes"][key] for key in keys if found["attributes"].get(key)}
+    except ApiError:
+        pass
+    return {}
+
+
 def set_review_detail(version_id, media):
     try:
         detail = call("GET", f"/v1/appStoreVersions/{version_id}/appStoreReviewDetail")["data"]
@@ -411,6 +442,10 @@ def set_review_detail(version_id, media):
         if owner:
             attributes.update({"contactFirstName": owner.get("firstName"), "contactLastName": owner.get("lastName"),
                                "contactEmail": owner.get("username")})
+        attributes.update(contact_from_other_apps(version_id))
+        if not attributes.get("contactPhone"):
+            raise ApiError("심사 연락처 전화번호가 필요합니다 — App Store Connect의 '앱 심사 정보'에 연락처를 "
+                           "한 번 저장한 뒤 이 워크플로를 다시 실행하면 메모와 영상이 첨부됩니다")
         detail_id = call("POST", "/v1/appStoreReviewDetails", body={"data": {
             "type": "appStoreReviewDetails", "attributes": attributes,
             "relationships": {"appStoreVersion": ref("appStoreVersions", version_id)},
