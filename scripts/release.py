@@ -126,6 +126,9 @@ def step(label, fn):
     except ApiError as e:
         failed.append(label)
         print(f"::warning::{label} 실패: {str(e)[:500]}")
+        if "associated" in str(e):
+            for found in sorted(set(re.findall(r'"(?:code|detail)" : "([^"]+)"', str(e)))):
+                print(f"  원인: {found}")
     except Exception as e:  # 한 단계가 죽어도 나머지는 계속한다
         failed.append(label)
         print(f"::warning::{label} 실패: {type(e).__name__}: {str(e)[:300]}")
