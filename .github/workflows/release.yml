@@ -70,8 +70,9 @@ jobs:
       - name: Convert video (앱 미리보기 규격 886×1920, 30초 이하)
         run: |
           which ffmpeg || brew install ffmpeg
-          ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/raw.mov" -f lavfi -i anullsrc=r=44100:cl=stereo \
-            -t 29 -vf "scale=886:1920,setsar=1,fps=30" -c:v libx264 -profile:v high -level 4.0 -pix_fmt yuv420p \
+          # 앱이 뜨는 첫 1.5초는 버리고, 한 판 전체가 30초 안에 들어오게 2배속으로 줄인다
+          ffmpeg -hide_banner -loglevel error -y -ss 1.5 -i "$RUNNER_TEMP/raw.mov" -f lavfi -i anullsrc=r=44100:cl=stereo \
+            -t 29.5 -vf "setpts=PTS/2,scale=886:1920,setsar=1,fps=30" -c:v libx264 -profile:v high -level 4.0 -pix_fmt yuv420p \
             -b:v 8M -maxrate 10M -bufsize 16M -c:a aac -b:a 256k -ar 44100 -shortest -movflags +faststart \
             media/preview.mp4
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate \
