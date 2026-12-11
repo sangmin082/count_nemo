@@ -145,6 +145,36 @@ final class PlaythroughTests: XCTestCase {
         XCTAssertEqual(element("found-count").label, "1개")
     }
 
+    /// 스토어 미리보기·심사용 영상으로 쓰는 한 판. release 워크플로가 이 테스트만 돌리며 화면을 녹화한다
+    func testReviewVideo() {
+        XCTAssertTrue(app.staticTexts["네모 만들기"].waitForExistence(timeout: 5))
+        sleep(2)
+        tap("level-easy")
+        tapButton(containing: "혼자 풀기")
+        XCTAssertTrue(element("board").waitForExistence(timeout: 5))
+        sleep(1)
+        make(1, 1, 1, 1)                       // 합이 틀린 네모
+        make(0, 0, 1, 0)
+        make(0, 0, 2, 0)
+        make(0, 3, 3, 3)
+        make(2, 2, 3, 2)
+        make(2, 1, 3, 2)
+        sleep(1)
+        tap("none")
+        waitForStatus(containing: "정답!")
+        sleep(1)
+        tap("solution-next")
+        tap("solution-next")
+        tap("next")
+        sleep(1)
+        make(0, 0, 3, 0)
+        make(0, 0, 2, 2)
+        make(0, 0, 2, 3)
+        tap("none")
+        waitForStatus(containing: "정답!")
+        sleep(3)
+    }
+
     func testHardBoardFits() {
         tap("level-hard")
         tapButton(containing: "혼자 풀기")
