@@ -229,6 +229,9 @@ def set_marketing_url(app_id):
     versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions", {"filter[platform]": "IOS", "limit": 20})["data"]
     for version in versions:
         state = version["attributes"].get("appVersionState") or version["attributes"].get("appStoreState")
+        if state in ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION", "WAITING_FOR_REVIEW", "IN_REVIEW",
+                     "PENDING_DEVELOPER_RELEASE", "REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE"):
+            continue  # 판매·심사 중인 버전은 바꿀 수 없다
         locs = call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations", {"limit": 50})["data"]
         for loc in locs:
             if loc["attributes"].get("marketingUrl") == MARKETING_URL:
@@ -236,7 +239,9 @@ def set_marketing_url(app_id):
             call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", body={"data": {
                 "type": "appStoreVersionLocalizations", "id": loc["id"],
                 "attributes": {"marketingUrl": MARKETING_URL}}})
-        print(f"버전 {version['attributes'].get('versionString')} ({state}): 개발자 웹사이트 {MARKETING_URL}")
+        urls = {loc["attributes"]["locale"]: loc["attributes"].get("marketingUrl") for loc in call(
+            "GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations", {"limit": 50})["data"]}
+        print(f"버전 {version['attributes'].get('versionString')} ({state}): 개발자 웹사이트 {urls}")
 
 
 def set_version_texts(version_id, is_update=False):
@@ -627,6 +632,7 @@ def main():
         is_update = version["attributes"].get("versionString") != "1.0"
         localizations = set_version_texts(version_id, is_update)
         step("빌드 연결", lambda: attach_build(app_id, version_id))
+        step("개발자 웹사이트 확인", lambda: set_marketing_url(app_id))
         step("심사 메모·심사용 영상 첨부", lambda: set_review_detail(version_id, media))
         # 스크린샷과 미리보기는 기본 언어(한국어)에만 올린다. 다른 언어는 기본 언어 것을 그대로 쓴다
         if media and localizations.get("ko"):
