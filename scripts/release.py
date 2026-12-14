@@ -183,9 +183,33 @@ def find_screenshot(media, name):
 
 # ---------------------------------------------------------------- 단계들
 
+def project_version():
+    """Xcode 프로젝트의 MARKETING_VERSION"""
+    text = (pathlib.Path(__file__).resolve().parent.parent / "CountNemo.xcodeproj/project.pbxproj").read_text()
+    return re.search(r"MARKETING_VERSION = ([0-9.]+);", text).group(1)
+
+
+WHATS_NEW = {
+    "ko": "작은 개선과 안정성 향상",
+    "en-US": "Small improvements and stability fixes",
+}
+
+
 def editable_version(app_id):
+    wanted = project_version()
     versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions",
                     {"filter[platform]": "IOS", "limit": 20})["data"]
+    live = ("READY_FOR_SALE", "READY_FOR_DISTRIBUTION")
+    if versions and all((v["attributes"].get("appVersionState") or v["attributes"].get("appStoreState")) in live
+                        or v["attributes"].get("versionString") != wanted for v in versions) \
+            and not any(v["attributes"].get("versionString") == wanted for v in versions):
+        # 판매 중인 버전만 있으면 프로젝트 버전으로 새 버전을 연다
+        print(f"새 버전 {wanted}을(를) 만듭니다")
+        return call("POST", "/v1/appStoreVersions", body={"data": {
+            "type": "appStoreVersions",
+            "attributes": {"platform": "IOS", "versionString": wanted},
+            "relationships": {"app": ref("apps", app_id)},
+        }})["data"]
     states = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
     for version in versions:
         state = version["attributes"].get("appVersionState") or version["attributes"].get("appStoreState")
@@ -195,7 +219,7 @@ def editable_version(app_id):
         raise ApiError(f"고칠 수 있는 버전이 없습니다 (상태 {versions[0]['attributes'].get('appStoreState')})")
     return call("POST", "/v1/appStoreVersions", body={"data": {
         "type": "appStoreVersions",
-        "attributes": {"platform": "IOS", "versionString": "1.0"},
+        "attributes": {"platform": "IOS", "versionString": wanted},
         "relationships": {"app": ref("apps", app_id)},
     }})["data"]
 
@@ -215,13 +239,14 @@ def set_marketing_url(app_id):
         print(f"버전 {version['attributes'].get('versionString')} ({state}): 개발자 웹사이트 {MARKETING_URL}")
 
 
-def set_version_texts(version_id):
+def set_version_texts(version_id, is_update=False):
     """버전 현지화(설명·키워드·지원 URL). 돌려주는 값: locale → 현지화 ID"""
     existing = {loc["attributes"]["locale"]: loc["id"] for loc in call(
         "GET", f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations", {"limit": 50})["data"]}
     ids = {}
     for locale, text in LOCALES.items():
         attributes = {"description": text["description"], "keywords": text["keywords"],
+                      **({"whatsNew": WHATS_NEW[locale]} if is_update else {}),
                       "promotionalText": text["promotionalText"], "supportUrl": SUPPORT_URL,
                       "marketingUrl": MARKETING_URL}
         # 계정의 기본 한국어 로케일이 ko가 아니라 ko-KR로 잡혀 있을 수도 있다
@@ -416,7 +441,9 @@ def set_iap_review(iap, media):
 
 
 def attach_build(app_id, version_id):
+    wanted = call("GET", f"/v1/appStoreVersions/{version_id}")["data"]["attributes"]["versionString"]
     builds = call("GET", "/v1/builds", {"filter[app]": app_id, "filter[processingState]": "VALID",
+                                        "filter[preReleaseVersion.version]": wanted,
                                         "sort": "-uploadedDate", "limit": 5})["data"]
     if not builds:
         raise ApiError("처리가 끝난 빌드가 없습니다")
@@ -576,7 +603,7 @@ def main():
     app_id = app["id"]
 
     step("개발자 웹사이트 URL(app-ads.txt 인증용)", lambda: set_marketing_url(app_id))
-    version = step("버전 1.0 준비", lambda: editable_version(app_id))
+    version = step(f"버전 {project_version()} 준비", lambda: editable_version(app_id))
     territories = step("지역 목록", lambda: [t["id"] for t in call("GET", "/v1/territories", {"limit": 200})["data"]])
 
     step("콘텐츠 권리(제3자 콘텐츠 없음)", lambda: call("PATCH", f"/v1/apps/{app_id}", body={"data": {
@@ -597,7 +624,8 @@ def main():
         version_id = version["id"]
         step("저작권 표시", lambda: call("PATCH", f"/v1/appStoreVersions/{version_id}", body={"data": {
             "type": "appStoreVersions", "id": version_id, "attributes": {"copyright": COPYRIGHT}}}))
-        localizations = set_version_texts(version_id)
+        is_update = version["attributes"].get("versionString") != "1.0"
+        localizations = set_version_texts(version_id, is_update)
         step("빌드 연결", lambda: attach_build(app_id, version_id))
         step("심사 메모·심사용 영상 첨부", lambda: set_review_detail(version_id, media))
         # 스크린샷과 미리보기는 기본 언어(한국어)에만 올린다. 다른 언어는 기본 언어 것을 그대로 쓴다
