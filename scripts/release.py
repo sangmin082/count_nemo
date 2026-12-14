@@ -25,6 +25,8 @@ REPO = "https://github.com/sangmin082/count_nemo"
 DOCS = REPO + "/blob/claude/laughing-rubin-gwu7o7/docs"
 PRIVACY_URL = DOCS + "/privacy.md"
 SUPPORT_URL = DOCS + "/support.md"
+# 스토어의 '개발자 웹사이트'. AdMob이 이 도메인 루트의 app-ads.txt로 앱을 인증한다
+MARKETING_URL = "https://sangmin082.github.io/"
 COPYRIGHT = "2026 sangmin082"
 # 팔지 않는 지역 (중국 본토)
 EXCLUDED_TERRITORIES = {"CHN"}
@@ -198,6 +200,21 @@ def editable_version(app_id):
     }})["data"]
 
 
+def set_marketing_url(app_id):
+    """개발자 웹사이트 URL만 넣는다. 심사 중이거나 판매 중인 버전에도 시도한다"""
+    versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions", {"filter[platform]": "IOS", "limit": 20})["data"]
+    for version in versions:
+        state = version["attributes"].get("appVersionState") or version["attributes"].get("appStoreState")
+        locs = call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations", {"limit": 50})["data"]
+        for loc in locs:
+            if loc["attributes"].get("marketingUrl") == MARKETING_URL:
+                continue
+            call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", body={"data": {
+                "type": "appStoreVersionLocalizations", "id": loc["id"],
+                "attributes": {"marketingUrl": MARKETING_URL}}})
+        print(f"버전 {version['attributes'].get('versionString')} ({state}): 개발자 웹사이트 {MARKETING_URL}")
+
+
 def set_version_texts(version_id):
     """버전 현지화(설명·키워드·지원 URL). 돌려주는 값: locale → 현지화 ID"""
     existing = {loc["attributes"]["locale"]: loc["id"] for loc in call(
@@ -205,7 +222,8 @@ def set_version_texts(version_id):
     ids = {}
     for locale, text in LOCALES.items():
         attributes = {"description": text["description"], "keywords": text["keywords"],
-                      "promotionalText": text["promotionalText"], "supportUrl": SUPPORT_URL}
+                      "promotionalText": text["promotionalText"], "supportUrl": SUPPORT_URL,
+                      "marketingUrl": MARKETING_URL}
         # 계정의 기본 한국어 로케일이 ko가 아니라 ko-KR로 잡혀 있을 수도 있다
         match = next((key for key in existing if key == locale or key.split("-")[0] == locale), None)
 
@@ -557,6 +575,7 @@ def main():
         raise SystemExit("::error::App Store Connect에 앱이 없습니다")
     app_id = app["id"]
 
+    step("개발자 웹사이트 URL(app-ads.txt 인증용)", lambda: set_marketing_url(app_id))
     version = step("버전 1.0 준비", lambda: editable_version(app_id))
     territories = step("지역 목록", lambda: [t["id"] for t in call("GET", "/v1/territories", {"limit": 200})["data"]])
 
