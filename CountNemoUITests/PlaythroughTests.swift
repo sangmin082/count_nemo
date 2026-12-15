@@ -175,8 +175,9 @@ final class PlaythroughTests: XCTestCase {
         sleep(3)
     }
 
-    /// 오늘의 문제: 한 번 풀면 홈에서 결과만 보이고 다시 열 수 없다
-    func testDailyPuzzle() {
+    /// 오늘의 문제: 한 번 풀면 홈에서 결과만 보이고 다시 열 수 없다.
+    /// 이름순으로 맨 뒤에 돌게 한다 — 먼저 돌면 다른 테스트의 홈 스크린샷이 "푼 뒤" 모습이 된다
+    func testTodayPuzzle() {
         let daily = app.buttons["daily"]
         if daily.waitForExistence(timeout: 5) {
             daily.tap()
