@@ -87,6 +87,8 @@ struct HomeView: View {
             } label: {
                 rowLabel(title: "규칙 보기", detail: "한 장으로 끝나는 규칙")
             }
+            daily
+
             NavigationLink {
                 SoloScreen(level: level)
             } label: {
@@ -110,9 +112,38 @@ struct HomeView: View {
         }
     }
 
+    /// 오늘의 문제. 풀었으면 결과를 보여 주고 다시 열 수 없다
+    @ViewBuilder
+    private var daily: some View {
+        let today = Daily.key()
+        let streak = Daily.streak(today: today)
+        if let result = Daily.result(for: today) {
+            Group {
+                if result.solved {
+                    rowLabel(title: "오늘의 문제",
+                             detail: "완료 · \(clockText(result.seconds)) · 연속 \(streak)일", chevron: false)
+                } else {
+                    rowLabel(title: "오늘의 문제", detail: "내일 다시 도전", chevron: false)
+                }
+            }
+            .id(statsTick)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("daily-done")
+        } else {
+            NavigationLink {
+                SoloScreen(level: Daily.level, daily: today)
+            } label: {
+                rowLabel(title: "오늘의 문제", detail: "모두에게 같은 한 문제 · 연속 \(streak)일")
+            }
+            .id(statsTick)
+            .accessibilityIdentifier("daily")
+        }
+    }
+
     private var record: some View {
         let stats = Stats.record(for: level)
-        return Text("\(stats.solved) / \(stats.played) 정답 · 최고 연속 \(stats.bestStreak)")
+        let best = Stats.bestTime(for: level).map(clockText) ?? "-"
+        return Text("\(stats.solved) / \(stats.played) 정답 · 최고 연속 \(stats.bestStreak) · 최단 \(best)")
             .font(.caption.monospacedDigit())
             .foregroundStyle(Theme.inkSoft)
             .id(statsTick)
@@ -173,7 +204,7 @@ struct HomeView: View {
         }
     }
 
-    private func rowLabel(title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
+    private func rowLabel(title: LocalizedStringKey, detail: LocalizedStringKey, chevron: Bool = true) -> some View {
         VStack(spacing: 0) {
             Rectangle().fill(Theme.hairline).frame(height: 1)
             HStack(alignment: .firstTextBaseline) {
@@ -185,7 +216,7 @@ struct HomeView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.inkSoft)
                     .multilineTextAlignment(.trailing)
-                Image(systemName: "chevron.right")
+                Image(systemName: chevron ? "chevron.right" : "checkmark")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.inkSoft)
             }

@@ -44,9 +44,12 @@ LOCALES = {
 · 크기나 위치가 다르면 다른 네모입니다.
 · 더 만들 네모가 없다고 생각되면 '없음'을 누르세요. 남아 있었다면 오답!
 
+■ 오늘의 문제
+· 날마다 모두에게 같은 문제 하나, 매일 맞히면 연속 기록
+
 ■ 혼자 풀기
 · 쉬움(4×4) · 보통(5×5) · 어려움(6×6)
-· 문제마다 5분, 정답 수와 연속 정답 기록
+· 문제마다 5분, 정답 수·연속 정답·최단 기록
 · 막히면 힌트로 네모 하나를 확인할 수 있습니다.
 
 ■ 온라인 대전
@@ -71,9 +74,12 @@ RULES ON ONE PAGE
 · A different size or position is a different box.
 · When you think there are no more, press None. If any were left, you're wrong!
 
+DAILY PUZZLE
+· The same puzzle for everyone each day — keep your streak going
+
 SOLO
 · Easy (4×4), Normal (5×5), Hard (6×6)
-· 5 minutes a problem, with your record and streak
+· 5 minutes a problem, with your record, streak and fastest time
 · Stuck? A hint shows you one box.
 
 ONLINE
@@ -98,7 +104,7 @@ In-app purchase: "광고 제거" (Remove Ads, non-consumable) at the bottom of t
 The attached video shows a full solo round."""
 
 # 스토어에 올릴 스크린샷 (UI 테스트가 남긴 이름), 보여 줄 순서대로
-SCREENSHOTS = ["04-solo-making", "05-solo-complete", "07-solo-hard", "14-duel-making", "08-solo-hint", "01-home"]
+SCREENSHOTS = ["04-solo-making", "05-solo-complete", "09-daily", "07-solo-hard", "14-duel-making", "01-home"]
 IAP_SCREENSHOT = "01-home"
 
 AGE_RATING = {
@@ -190,8 +196,14 @@ def project_version():
 
 
 WHATS_NEW = {
-    "ko": "작은 개선과 안정성 향상",
-    "en-US": "Small improvements and stability fixes",
+    "ko": "· 오늘의 문제: 날마다 모두에게 같은 한 문제, 연속 기록\n"
+          "· 다 만든 시간과 난이도별 최단 기록\n"
+          "· 네모를 만들 때 판에 바로 보이는 효과 (찾은 네모는 반짝, 틀린 합은 점선)\n"
+          "· 광고 제거 구매",
+    "en-US": "· Daily puzzle: the same puzzle for everyone each day, with a streak\n"
+             "· Clear time and your fastest time for each level\n"
+             "· Instant feedback on the board (found boxes flash, wrong sums show dashed)\n"
+             "· Remove Ads purchase",
 }
 
 

@@ -12,6 +12,8 @@ final class SoloModel: ObservableObject {
     }
 
     let level: Level
+    /// 오늘의 문제면 날짜 열쇠. nil이면 연습(혼자 풀기)
+    let daily: String?
     @Published private(set) var number = 1
     @Published private(set) var hunt: Hunt
     @Published private(set) var remaining = Duel.problemSeconds
@@ -20,6 +22,10 @@ final class SoloModel: ObservableObject {
     /// 방금 만든 네모의 판정
     @Published private(set) var lastMark: Hunt.Mark?
     @Published private(set) var record: Stats.Record
+    /// 다 만들었을 때 걸린 시간
+    @Published private(set) var clearTime: Double?
+    /// 이번이 이 난이도의 최고 기록인가
+    @Published private(set) var isNewBest = false
     /// 끌고 있는 네모
     @Published var selection: Rect?
     @Published var reviewIndex = 0
@@ -34,9 +40,11 @@ final class SoloModel: ObservableObject {
     private var sinceAd = 0
     private var ticker: Task<Void, Never>?
 
-    init(level: Level) {
-        self.level = level
-        hunt = Hunt(puzzle: Puzzle.generate(level: level, seed: Seeds.make(problem: 1)))
+    init(level: Level, daily: String? = nil) {
+        self.level = daily == nil ? level : Daily.level
+        self.daily = daily
+        let seed = daily.map(Daily.seed(for:)) ?? Seeds.make(problem: 1)
+        hunt = Hunt(puzzle: Puzzle.generate(level: self.level, seed: seed))
         record = Stats.record(for: level)
         startClock()
     }
@@ -92,7 +100,7 @@ final class SoloModel: ObservableObject {
 
     /// 다음 문제로. 몇 문제마다 한 번은 전면 광고를 거친다
     func nextProblem() {
-        guard result != nil, !paused else { return }
+        guard result != nil, !paused, daily == nil else { return }
         sinceAd += 1
         guard sinceAd >= AdConfig.problemsPerInterstitial else { return startNextProblem() }
         sinceAd = 0
@@ -113,6 +121,8 @@ final class SoloModel: ObservableObject {
         selection = nil
         hint = nil
         hintSaysNone = false
+        clearTime = nil
+        isNewBest = false
         reviewIndex = 0
         startClock()
     }
@@ -123,7 +133,14 @@ final class SoloModel: ObservableObject {
         hint = nil
         hintSaysNone = false
         result = outcome
-        Stats.add(correct: outcome == .complete, level: level)
+        let elapsed = Duel.problemSeconds - remaining
+        if outcome == .complete { clearTime = elapsed }
+        if let daily {
+            Daily.save(Daily.Result(solved: outcome == .complete, seconds: elapsed), for: daily)
+        } else {
+            Stats.add(correct: outcome == .complete, level: level)
+            if outcome == .complete { isNewBest = Stats.addTime(elapsed, level: level) }
+        }
         record = Stats.record(for: level)
         if outcome == .complete { Haptics.success() } else { Haptics.failure() }
     }

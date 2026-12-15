@@ -17,18 +17,18 @@
         }
       }
     },
-    "%lld / %lld 정답 · 최고 연속 %lld": {
+    "%lld / %lld 정답 · 최고 연속 %lld · 최단 %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld / %lld correct · best streak %lld"
+            "value": "%lld / %lld correct · best streak %lld · fastest %@"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld / %lld 정답 · 최고 연속 %lld"
+            "value": "%lld / %lld 정답 · 최고 연속 %lld · 최단 %@"
           }
         }
       }
@@ -257,6 +257,22 @@
         }
       }
     },
+    "날마다 모두에게 같은 보통 문제 하나가 나옵니다. 하루 한 번만 풀 수 있고, 매일 맞히면 연속 기록이 쌓입니다.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every day everyone gets the same Normal puzzle. You can play it once a day; solve it every day to build a streak."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날마다 모두에게 같은 보통 문제 하나가 나옵니다. 하루 한 번만 풀 수 있고, 매일 맞히면 연속 기록이 쌓입니다."
+          }
+        }
+      }
+    },
     "남은 시간": {
       "localizations": {
         "en": {
@@ -269,6 +285,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "남은 시간"
+          }
+        }
+      }
+    },
+    "내일 다시 도전": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again tomorrow"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내일 다시 도전"
+          }
+        }
+      }
+    },
+    "내일 새 문제가 나옵니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new puzzle comes tomorrow"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내일 새 문제가 나옵니다"
           }
         }
       }
@@ -493,6 +541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "매칭 완료"
+          }
+        }
+      }
+    },
+    "모두에게 같은 한 문제 · 연속 %lld일": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same puzzle for everyone · %lld-day streak"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두에게 같은 한 문제 · 연속 %lld일"
           }
         }
       }
@@ -1089,6 +1153,22 @@
         }
       }
     },
+    "연속 %lld일": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day streak"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연속 %lld일"
+          }
+        }
+      }
+    },
     "예시 · 타깃 넘버 5 → 네모 %lld개": {
       "localizations": {
         "en": {
@@ -1105,6 +1185,22 @@
         }
       }
     },
+    "오늘의 문제": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily puzzle"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘의 문제"
+          }
+        }
+      }
+    },
     "온라인 대전": {
       "localizations": {
         "en": {
@@ -1117,6 +1213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "온라인 대전"
+          }
+        }
+      }
+    },
+    "완료 · %@ · 연속 %lld일": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done · %@ · %lld-day streak"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료 · %@ · 연속 %lld일"
           }
         }
       }
@@ -1185,6 +1297,22 @@
         }
       }
     },
+    "정답! 네모 %lld개를 %@에 모두 만들었습니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct! You made all %lld boxes in %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정답! 네모 %lld개를 %@에 모두 만들었습니다"
+          }
+        }
+      }
+    },
     "정답! 네모 %lld개를 먼저 모두 만들었습니다": {
       "localizations": {
         "en": {
@@ -1197,22 +1325,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "정답! 네모 %lld개를 먼저 모두 만들었습니다"
-          }
-        }
-      }
-    },
-    "정답! 네모 %lld개를 모두 만들었습니다": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Correct! You made all %lld boxes"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "정답! 네모 %lld개를 모두 만들었습니다"
           }
         }
       }
@@ -1341,6 +1453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "첫 문제를 받는 중입니다."
+          }
+        }
+      }
+    },
+    "최고 기록!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New best!"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최고 기록!"
           }
         }
       }
@@ -1581,6 +1709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "혼자 풀기"
+          }
+        }
+      }
+    },
+    "홈으로": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈으로"
           }
         }
       }

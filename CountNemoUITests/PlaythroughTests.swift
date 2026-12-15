@@ -175,6 +175,23 @@ final class PlaythroughTests: XCTestCase {
         sleep(3)
     }
 
+    /// 오늘의 문제: 한 번 풀면 홈에서 결과만 보이고 다시 열 수 없다
+    func testDailyPuzzle() {
+        let daily = app.buttons["daily"]
+        if daily.waitForExistence(timeout: 5) {
+            daily.tap()
+            XCTAssertTrue(element("title").waitForExistence(timeout: 5))
+            XCTAssertTrue(element("title").label.contains("오늘의 문제"), element("title").label)
+            shot("09-daily")
+            tap("none")
+            waitForStatus(containing: "남아")
+            XCTAssertTrue(element("record").label.contains("연속 0일"), element("record").label)
+            tap("home")
+        }
+        XCTAssertTrue(element("daily-done").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["daily"].exists)
+    }
+
     func testHardBoardFits() {
         tap("level-hard")
         tapButton(containing: "혼자 풀기")

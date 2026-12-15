@@ -47,7 +47,7 @@ STRINGS = {
     "한 장으로 끝나는 규칙": "One page, that's all",
     "혼자 풀기": "Solo",
     "온라인 대전": "Online",
-    "%lld / %lld 정답 · 최고 연속 %lld": "%lld / %lld correct · best streak %lld",
+    "%lld / %lld 정답 · 최고 연속 %lld · 최단 %@": "%lld / %lld correct · best streak %lld · fastest %@",
     "문제마다 5분 · 빈칸은 0 · 크기가 다르면 다른 네모":
         "5 minutes a problem · blanks are 0 · a different size is a different box",
     "시간 종료. 네모는 %lld개입니다": "Time's up. There are %lld boxes",
@@ -118,7 +118,17 @@ STRINGS = {
         "Be careful with No more. If you're wrong, your opponent gets the rest of the clock alone.",
     "이미 찾은 네모입니다": "You already made that box",
     "정답! 네모 %lld개를 먼저 모두 만들었습니다": "Correct! You made all %lld boxes first",
-    "정답! 네모 %lld개를 모두 만들었습니다": "Correct! You made all %lld boxes",
+    "정답! 네모 %lld개를 %@에 모두 만들었습니다": "Correct! You made all %lld boxes in %@",
+    "오늘의 문제": "Daily puzzle",
+    "모두에게 같은 한 문제 · 연속 %lld일": "Same puzzle for everyone · %lld-day streak",
+    "완료 · %@ · 연속 %lld일": "Done · %@ · %lld-day streak",
+    "내일 다시 도전": "Try again tomorrow",
+    "내일 새 문제가 나옵니다": "A new puzzle comes tomorrow",
+    "홈으로": "Home",
+    "연속 %lld일": "%lld-day streak",
+    "최고 기록!": "New best!",
+    "날마다 모두에게 같은 보통 문제 하나가 나옵니다. 하루 한 번만 풀 수 있고, 매일 맞히면 연속 기록이 쌓입니다.":
+        "Every day everyone gets the same Normal puzzle. You can play it once a day; solve it every day to build a streak.",
     "지금 네모의 합 %lld": "This box adds up to %lld",
     "찾았습니다! 지금까지 %lld개": "Got one! %lld so far",
     "찾은 네모": "Boxes made",
@@ -134,7 +144,7 @@ STRINGS = {
 
 
 # 문구에 끼워 넣는 변수 중 문자열인 것
-STRING_VARIABLES = {"code"}
+STRING_VARIABLES = {"code", "best", "clockText(result.seconds)", "clockText(model.clearTime ?? 0)"}
 
 
 def catalog(entries):

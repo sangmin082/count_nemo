@@ -4,6 +4,7 @@ import SwiftUI
 struct DuelScreen: View {
     @ObservedObject var model: DuelModel
     @Environment(\.dismiss) private var dismiss
+    @State private var effect = BoardEffect()
     @State private var showRules = false
 
     var body: some View {
@@ -24,6 +25,7 @@ struct DuelScreen: View {
                 PuzzleBoardView(puzzle: model.puzzle,
                                 found: model.hunt.found,
                                 highlight: model.highlight,
+                                effect: effect,
                                 selection: $model.selection,
                                 onMake: onMake)
                     .padding(.horizontal, 16)
@@ -49,7 +51,10 @@ struct DuelScreen: View {
     /// 빠졌거나 문제가 끝나면 판을 끌 수 없다
     private var onMake: ((Rect) -> Void)? {
         guard model.canPlay else { return nil }
-        return { model.make($0) }
+        return { rect in
+            model.make(rect)
+            BoardEffect.show(model.lastMark, rect: rect, in: $effect)
+        }
     }
 
     // MARK: - 점수

@@ -8,6 +8,8 @@ struct PuzzleBoardView: View {
     var found: [Rect] = []
     /// 정답 공개 때 강조할 네모
     var highlight: Rect? = nil
+    /// 방금 만든 네모의 효과
+    var effect = BoardEffect()
     /// 끌고 있는 네모. 끄는 동안 계속 바뀐다
     var selection: Binding<Rect?>? = nil
     /// 손을 떼어 네모 하나를 만들었다. nil이면 판을 끌 수 없다
@@ -68,6 +70,25 @@ struct PuzzleBoardView: View {
                         .strokeBorder(Theme.accent, lineWidth: 4)
                         .frame(width: cell * CGFloat(highlight.width), height: cell * CGFloat(highlight.height))
                         .offset(x: cell * CGFloat(highlight.left), y: cell * CGFloat(highlight.top))
+                }
+
+                if let flash = effect.flash {
+                    Rectangle()
+                        .fill(Theme.accent.opacity(0.28))
+                        .overlay(Rectangle().strokeBorder(Theme.accent, lineWidth: 4))
+                        .frame(width: cell * CGFloat(flash.width), height: cell * CGFloat(flash.height))
+                        .offset(x: cell * CGFloat(flash.left), y: cell * CGFloat(flash.top))
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
+
+                if let miss = effect.miss {
+                    Rectangle()
+                        .strokeBorder(Theme.inkSoft, style: StrokeStyle(lineWidth: 3, dash: [7, 5]))
+                        .frame(width: cell * CGFloat(miss.width), height: cell * CGFloat(miss.height))
+                        .offset(x: cell * CGFloat(miss.left), y: cell * CGFloat(miss.top))
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
                 }
 
                 if let dragging = selection?.wrappedValue {

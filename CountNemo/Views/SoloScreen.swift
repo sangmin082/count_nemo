@@ -6,15 +6,17 @@ struct SoloScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showRules = false
 
-    init(level: Level) {
-        _model = StateObject(wrappedValue: SoloModel(level: level))
+    @State private var effect = BoardEffect()
+
+    init(level: Level, daily: String? = nil) {
+        _model = StateObject(wrappedValue: SoloModel(level: level, daily: daily))
     }
 
     var body: some View {
         ZStack {
             Theme.paper.ignoresSafeArea()
             VStack(spacing: 10) {
-                TopBar(title: Text("문제 \(model.number)"), onBack: { dismiss() }, onRules: { showRules = true })
+                TopBar(title: title, onBack: { dismiss() }, onRules: { showRules = true })
 
                 TargetHeader(target: model.puzzle.target, remaining: model.remaining)
                     .padding(.horizontal, 20)
@@ -22,6 +24,7 @@ struct SoloScreen: View {
                 PuzzleBoardView(puzzle: model.puzzle,
                                 found: model.hunt.found,
                                 highlight: model.highlight,
+                                effect: effect,
                                 selection: $model.selection,
                                 onMake: onMake)
                     .padding(.horizontal, 16)
@@ -48,7 +51,8 @@ struct SoloScreen: View {
         let total = model.hunt.solutions.count
         let missed = model.hunt.missed.count
         switch model.result {
-        case .some(.complete): return "정답! 네모 \(total)개를 모두 만들었습니다"
+        case .some(.complete):
+            return "정답! 네모 \(total)개를 \(clockText(model.clearTime ?? 0))에 모두 만들었습니다"
         case .some(.missed): return "아직 \(missed)개가 남아 있었습니다"
         case .some(.timeUp): return "시간 종료. \(missed)개를 못 만들었습니다"
         case .none: break
@@ -71,7 +75,14 @@ struct SoloScreen: View {
     /// 문제가 끝나면 판을 끌 수 없다
     private var onMake: ((Rect) -> Void)? {
         guard model.result == nil else { return nil }
-        return { model.make($0) }
+        return { rect in
+            model.make(rect)
+            BoardEffect.show(model.lastMark, rect: rect, in: $effect)
+        }
+    }
+
+    private var title: Text {
+        model.daily == nil ? Text("문제 \(model.number)") : Text("오늘의 문제")
     }
 
     private var reviewTitle: LocalizedStringKey {
@@ -88,8 +99,19 @@ struct SoloScreen: View {
                 HStack {
                     Text(reviewTitle)
                     Spacer()
-                    Text("\(model.record.solved) / \(model.record.played) 정답 · 연속 \(model.record.streak)")
-                        .accessibilityIdentifier("record")
+                    if model.isNewBest {
+                        Text("최고 기록!")
+                            .fontWeight(.bold)
+                            .foregroundStyle(Theme.accent)
+                            .accessibilityIdentifier("new-best")
+                    }
+                    if model.daily != nil {
+                        Text("연속 \(Daily.streak())일")
+                            .accessibilityIdentifier("record")
+                    } else {
+                        Text("\(model.record.solved) / \(model.record.played) 정답 · 연속 \(model.record.streak)")
+                            .accessibilityIdentifier("record")
+                    }
                 }
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(Theme.inkSoft)
@@ -98,9 +120,18 @@ struct SoloScreen: View {
 
                 Spacer(minLength: 0)
 
-                Button("다음 문제") { model.nextProblem() }
-                    .buttonStyle(InkButtonStyle(filled: true))
-                    .accessibilityIdentifier("next")
+                if model.daily != nil {
+                    Text("내일 새 문제가 나옵니다")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkSoft)
+                    Button("홈으로") { dismiss() }
+                        .buttonStyle(InkButtonStyle(filled: true))
+                        .accessibilityIdentifier("home")
+                } else {
+                    Button("다음 문제") { model.nextProblem() }
+                        .buttonStyle(InkButtonStyle(filled: true))
+                        .accessibilityIdentifier("next")
+                }
             }
         }
     }

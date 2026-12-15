@@ -1,6 +1,33 @@
 import SwiftUI
 
 /// 남은 시간을 분:초로 (올림 — 0:00은 정말 끝났을 때만 보인다)
+/// 네모를 만든 순간 판에 잠깐 보여 주는 효과
+struct BoardEffect: Equatable {
+    /// 방금 찾은 네모(또는 이미 찾았던 네모)를 반짝인다
+    var flash: Rect?
+    /// 합이 틀린 네모를 잠깐 점선으로 보여 준다
+    var miss: Rect?
+    var token = 0
+
+    /// 판정에 맞는 효과를 켜고 잠시 뒤 끈다
+    @MainActor
+    static func show(_ mark: Hunt.Mark?, rect: Rect, in effect: Binding<BoardEffect>) {
+        guard let mark else { return }
+        var next = BoardEffect(token: effect.wrappedValue.token + 1)
+        switch mark {
+        case .found, .duplicate: next.flash = rect
+        case .wrongSum: next.miss = rect
+        }
+        let token = next.token
+        withAnimation(.easeOut(duration: 0.12)) { effect.wrappedValue = next }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 650_000_000)
+            guard effect.wrappedValue.token == token else { return }
+            withAnimation(.easeOut(duration: 0.35)) { effect.wrappedValue = BoardEffect(token: token) }
+        }
+    }
+}
+
 func clockText(_ seconds: Double) -> String {
     let total = max(0, Int(seconds.rounded(.up)))
     return "\(total / 60):" + (total % 60 < 10 ? "0" : "") + "\(total % 60)"
